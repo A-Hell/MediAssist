@@ -46,15 +46,35 @@ bool HospitalSystem::patientExists(int patientID)
 
 // ---------------- DEPARTMENT OPERATIONS ----------------
 
-int HospitalSystem::createDepartment(const string& name, const string& description, const string& location){
-    return departmentManager.createDepartment(name, description, location);
+int HospitalSystem::createDepartment(const string& name, const string& description, const string& location)
+{
+    int departmentID = departmentManager.createDepartment(name, description, location);
+
+    if (departmentID != -1)
+    {
+        triageManager.addDepartment(departmentID);
+    }
+
+    return departmentID;
 }
 
 Department* HospitalSystem::findDepartment(int departmentID){
     return departmentManager.searchDepartment(departmentID);
 }
 
-bool HospitalSystem::removeDepartment(int departmentID){
+
+bool HospitalSystem::removeDepartment(int departmentID)
+{
+    if (!departmentManager.departmentExists(departmentID))
+    {
+        return false;
+    }
+
+    if (!triageManager.removeDepartment(departmentID))
+    {
+        return false;
+    }
+
     return departmentManager.removeDepartment(departmentID);
 }
 
@@ -192,17 +212,85 @@ bool HospitalSystem::updateAppointmentTime(int appointmentID, const string& newT
     return appointmentManager.updateAppointmentTime(appointmentID, newTime);
 }
 
-bool HospitalSystem::cancelAppointment(int appointmentID) {
+
+bool HospitalSystem::cancelAppointment(int appointmentID)
+{
+    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+
+    if (appointment == NULL)
+    {
+        return false;
+    }
+
+    // Remove the appointment from its waiting list if it is waiting
+    if (appointment->getStatus() == "Waiting")
+    {
+        if (!triageManager.removeAppointment(appointment->getDepartmentID(), appointmentID))
+        {
+            return false;
+        }
+    }
+
     return appointmentManager.cancelAppointment(appointmentID);
 }
 
-bool HospitalSystem::completeAppointment(int appointmentID) {
+
+bool HospitalSystem::completeAppointment(int appointmentID)
+{
+    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+
+    if (appointment == NULL)
+    {
+        return false;
+    }
+
+    // Remove the appointment from its waiting list if it is waiting
+    if (appointment->getStatus() == "Waiting")
+    {
+        if (!triageManager.removeAppointment(appointment->getDepartmentID(), appointmentID))
+        {
+            return false;
+        }
+    }
+
     return appointmentManager.completeAppointment(appointmentID);
 }
 
-bool HospitalSystem::setAppointmentWaiting(int appointmentID) {
+
+bool HospitalSystem::setAppointmentWaiting(int appointmentID)
+{
+    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+
+    if (appointment == NULL)
+    {
+        return false;
+    }
+
+    if (appointment->getStatus() != "Scheduled")
+    {
+        return false;
+    }
+
+    // Find the department of this appointment
+    Department* department = departmentManager.searchDepartment(appointment->getDepartmentID());
+
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    int triageScore = 0;
+
+    // Calculate the triage score and add the appointment to the correct waiting list
+    if (!triageManager.insertAppointment(appointment->getDepartmentID(), appointmentID, department->getName(), appointment->getSymptoms(), triageScore))
+    {
+        return false;
+    }
+
+    // Change the appointment status after successfully adding it to a waiting list
     return appointmentManager.setAppointmentWaiting(appointmentID);
 }
+
 
 bool HospitalSystem::addSymptomToAppointment(int appointmentID, Symptom symptom) {
     return appointmentManager.addSymtomToAppointment(appointmentID, symptom);
@@ -218,7 +306,17 @@ void HospitalSystem::displayAllAppointments() {
 
 // ---------------- TRIAGE OPERATIONS ----------------
 
-// Waiting-list and doctor-assignment workflows will go here.
+// Display the waiting lists of a department
+bool HospitalSystem::displayWaitingLists(int departmentID) const
+{
+    return triageManager.displayWaitingLists(departmentID);
+}
+
+// Display the waiting lists of all departments
+void HospitalSystem::displayAllWaitingLists() const
+{
+    triageManager.displayAllWaitingLists();
+}
 
 // ---------------- SYMPTOM OPERATIONS ----------------
 
@@ -235,10 +333,10 @@ string HospitalSystem::symptomToString(Symptom symptom) {
 
 bool HospitalSystem::saveHospitalData()
 {
-    return FileManager::saveAll(patientManager, departmentManager, doctorManager, appointmentManager);
+    return FileManager::saveAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager);
 }
 
 bool HospitalSystem::loadHospitalData()
 {
-    return FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager);
+    return FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager);
 }

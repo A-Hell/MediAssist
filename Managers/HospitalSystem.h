@@ -135,7 +135,9 @@ public:
 
     // ---------------- TRIAGE OPERATIONS ----------------
 
-    // Waiting-list and doctor-assignment workflows will go here.
+    // Waiting-list display operations
+    bool displayWaitingLists(int departmentID) const;
+    void displayAllWaitingLists() const;
 
     // ---------------- SYMPTOM OPERATIONS ----------------
 

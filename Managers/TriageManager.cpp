@@ -123,6 +123,47 @@ bool TriageManager::addDepartment(int departmentID)
 }
 
 
+// Removes a department and its waiting lists
+bool TriageManager::removeDepartment(int departmentID)
+{
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* current = head;
+    Node* previous = NULL;
+
+    while (current != NULL)
+    {
+        if (current->departmentID == departmentID)
+        {
+            // A department cannot be removed while appointments are waiting
+            if (!current->routineQueue.isEmpty() || current->urgentHeap.peek() != -1)
+            {
+                return false;
+            }
+
+            if (previous == NULL)
+            {
+                head = current->next;
+            }
+            else
+            {
+                previous->next = current->next;
+            }
+
+            delete current;
+            return true;
+        }
+
+        previous = current;
+        current = current->next;
+    }
+
+    return false;
+}
+
 // Places an appointment in the correct waiting list based on its score.
 bool TriageManager::insertAppointment(int departmentID, int appointmentID, int triageScore)
 {

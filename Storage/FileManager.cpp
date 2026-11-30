@@ -756,11 +756,252 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
     return true;
 }
 
+// ---------------- TRIAGE FILE OPERATIONS ----------------
+
+// Save all department waiting lists in the file
+bool FileManager::saveTriage(const TriageManager& triageManager, const string& filename)
+{
+    ofstream file(filename);
+
+    if (!file.is_open())
+    {
+        return false;
+    }
+
+    int departmentCount = 0;
+    TriageManager::Node* currentDepartment = triageManager.head;
+
+    // Count all departments
+    while (currentDepartment != NULL)
+    {
+        departmentCount++;
+        currentDepartment = currentDepartment->next;
+    }
+
+    file << "MEDIASSIST_TRIAGE_V1" << endl;
+    file << "DepartmentCount " << departmentCount << endl;
+    file << "ArrivalCounter " << MaxHeap::arrivalCounter << endl;
+
+    currentDepartment = triageManager.head;
+
+    while (currentDepartment != NULL)
+    {
+        file << endl;
+        file << "DepartmentID " << currentDepartment->departmentID << endl;
+
+        // Save the routine Queue in FIFO order
+        file << "RoutineCount " << currentDepartment->routineQueue.size << endl;
+
+        Queue::Node* currentQueue = currentDepartment->routineQueue.frontNode;
+
+        while (currentQueue != NULL)
+        {
+            file << "RoutineAppointment " << currentQueue->appointmentID << " " << currentQueue->triageScore << endl;
+            currentQueue = currentQueue->next;
+        }
+
+        // Save the urgent MaxHeap
+        file << "UrgentCount " << currentDepartment->urgentHeap.size << endl;
+
+        for (int i = 0; i < currentDepartment->urgentHeap.size; i++)
+        {
+            file << "UrgentAppointment " << currentDepartment->urgentHeap.heap[i].appointmentID << " " << currentDepartment->urgentHeap.heap[i].triageScore << " " << currentDepartment->urgentHeap.heap[i].arrivalNumber << endl;
+        }
+
+        currentDepartment = currentDepartment->next;
+    }
+
+    file.close();
+    return !file.fail();
+}
+
+
+// Load all department waiting lists from the file
+bool FileManager::loadTriage(TriageManager& triageManager, const string& filename)
+{
+    ifstream file(filename);
+
+    if (!file.is_open())
+    {
+        return false;
+    }
+
+    string header, label;
+    int departmentCount, savedArrivalCounter;
+
+    if (!(file >> header))
+    {
+        if (file.eof() && !file.bad())
+        {
+            TriageManager emptyTriage(triageManager.heapCapacity);
+            swap(triageManager.head, emptyTriage.head);
+            MaxHeap::arrivalCounter = 0;
+            return true;
+        }
+
+        return false;
+    }
+
+    if (header != "MEDIASSIST_TRIAGE_V1")
+    {
+        return false;
+    }
+
+    if (!(file >> label >> departmentCount) || label != "DepartmentCount" || departmentCount < 0)
+    {
+        return false;
+    }
+
+    if (!(file >> label >> savedArrivalCounter) || label != "ArrivalCounter" || savedArrivalCounter < 0)
+    {
+        return false;
+    }
+
+    TriageManager loadedTriage(triageManager.heapCapacity);
+    vector<int> usedArrivalNumbers;
+    int highestArrivalNumber = -1;
+
+    for (int i = 0; i < departmentCount; i++)
+    {
+        int departmentID;
+        int routineCount, urgentCount;
+
+        if (!(file >> label >> departmentID) || label != "DepartmentID" || departmentID <= 0)
+        {
+            return false;
+        }
+
+        if (loadedTriage.findDepartment(departmentID) != NULL)
+        {
+            return false;
+        }
+
+        // Create the department's waiting lists
+        TriageManager::Node* department = new TriageManager::Node(departmentID, loadedTriage.heapCapacity);
+
+        if (loadedTriage.head == NULL)
+        {
+            loadedTriage.head = department;
+        }
+        else
+        {
+            TriageManager::Node* last = loadedTriage.head;
+
+            while (last->next != NULL)
+            {
+                last = last->next;
+            }
+
+            last->next = department;
+        }
+
+        if (!(file >> label >> routineCount) || label != "RoutineCount" || routineCount < 0)
+        {
+            return false;
+        }
+
+        // Restore the routine Queue in FIFO order
+        for (int j = 0; j < routineCount; j++)
+        {
+            int appointmentID, triageScore;
+
+            if (!(file >> label >> appointmentID >> triageScore) || label != "RoutineAppointment" || appointmentID <= 0 || triageScore <= 0)
+            {
+                return false;
+            }
+
+            if (determinePriority(triageScore) != Priority::Routine || loadedTriage.appointmentExists(appointmentID))
+            {
+                return false;
+            }
+
+            Queue::Node* newNode = new Queue::Node(appointmentID, triageScore);
+
+            if (department->routineQueue.frontNode == NULL)
+            {
+                department->routineQueue.frontNode = newNode;
+                department->routineQueue.rearNode = newNode;
+            }
+            else
+            {
+                department->routineQueue.rearNode->next = newNode;
+                department->routineQueue.rearNode = newNode;
+            }
+
+            department->routineQueue.size++;
+        }
+
+        if (!(file >> label >> urgentCount) || label != "UrgentCount" || urgentCount < 0 || urgentCount > department->urgentHeap.capacity)
+        {
+            return false;
+        }
+
+        // Restore urgent appointments and their arrival numbers
+        for (int j = 0; j < urgentCount; j++)
+        {
+            int appointmentID, triageScore, arrivalNumber;
+
+            if (!(file >> label >> appointmentID >> triageScore >> arrivalNumber) || label != "UrgentAppointment" || appointmentID <= 0 || triageScore <= 0 || arrivalNumber < 0)
+            {
+                return false;
+            }
+
+            if (determinePriority(triageScore) != Priority::Urgent || loadedTriage.appointmentExists(appointmentID))
+            {
+                return false;
+            }
+
+            // Arrival numbers must be unique
+            for (size_t k = 0; k < usedArrivalNumbers.size(); k++)
+            {
+                if (usedArrivalNumbers[k] == arrivalNumber)
+                {
+                    return false;
+                }
+            }
+
+            usedArrivalNumbers.push_back(arrivalNumber);
+
+            if (arrivalNumber > highestArrivalNumber)
+            {
+                highestArrivalNumber = arrivalNumber;
+            }
+
+            MaxHeap::Node& newNode = department->urgentHeap.heap[j];
+
+            newNode.appointmentID = appointmentID;
+            newNode.triageScore = triageScore;
+            newNode.arrivalNumber = arrivalNumber;
+
+            department->urgentHeap.size++;
+        }
+
+        // Restore the MaxHeap property
+        for (int j = department->urgentHeap.size / 2 - 1; j >= 0; j--)
+        {
+            department->urgentHeap.heapifyDown(j);
+        }
+    }
+
+    int nextArrivalNumber = savedArrivalCounter;
+
+    if (highestArrivalNumber >= nextArrivalNumber)
+    {
+        nextArrivalNumber = highestArrivalNumber + 1;
+    }
+
+    // Replace the old waiting lists after successful loading
+    swap(triageManager.head, loadedTriage.head);
+    MaxHeap::arrivalCounter = nextArrivalNumber;
+
+    return true;
+}
+
 
 // ---------------- SAVE AND LOAD ALL HOSPITAL DATA ----------------
 
-// Save all patients, departments, doctors and appointments
-bool FileManager::saveAll(const PatientManager& patientManager, const DepartmentManager& departmentManager, const DoctorManager& doctorManager, const AppointmentManager& appointmentManager)
+// Save all patients, departments, doctors, appointments and waiting lists
+bool FileManager::saveAll(const PatientManager& patientManager, const DepartmentManager& departmentManager, const DoctorManager& doctorManager, const AppointmentManager& appointmentManager, const TriageManager& triageManager)
 {
     if (!savePatients(patientManager))
     {
@@ -782,53 +1023,54 @@ bool FileManager::saveAll(const PatientManager& patientManager, const Department
         return false;
     }
 
+    if (!saveTriage(triageManager))
+    {
+        return false;
+    }
+
     return true;
 }
 
 
 // Load all hospital data
-
-bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& departmentManager, DoctorManager& doctorManager, AppointmentManager& appointmentManager)
+bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& departmentManager, DoctorManager& doctorManager, AppointmentManager& appointmentManager, TriageManager& triageManager)
 {
+    int oldPatientCounter = Patient::counter;
+    int oldDepartmentCounter = Department::counter;
+    int oldDoctorCounter = Doctor::counter;
+    int oldAppointmentCounter = Appointment::counter;
+    int oldArrivalCounter = MaxHeap::arrivalCounter;
+
     PatientManager tempPatients(patientManager.patientTable.capacity);
     DepartmentManager tempDepartments;
     DoctorManager tempDoctors;
     AppointmentManager tempAppointments;
+    TriageManager tempTriage(triageManager.heapCapacity);
 
-    cout << "Loading patients..." << endl;
-    if (!loadPatients(tempPatients))
+    bool patientsLoaded = loadPatients(tempPatients);
+    bool departmentsLoaded = loadDepartments(tempDepartments);
+    bool doctorsLoaded = loadDoctors(tempDoctors);
+    bool appointmentsLoaded = loadAppointments(tempAppointments);
+    bool triageLoaded = loadTriage(tempTriage);
+
+    if (!patientsLoaded || !departmentsLoaded || !doctorsLoaded || !appointmentsLoaded || !triageLoaded)
     {
-        cout << "FAILED: patients.txt" << endl;
+        cout << "Patients: " << (patientsLoaded ? "OK" : "FAILED") << endl;
+        cout << "Departments: " << (departmentsLoaded ? "OK" : "FAILED") << endl;
+        cout << "Doctors: " << (doctorsLoaded ? "OK" : "FAILED") << endl;
+        cout << "Appointments: " << (appointmentsLoaded ? "OK" : "FAILED") << endl;
+        cout << "Triage: " << (triageLoaded ? "OK" : "FAILED") << endl;
+
+        Patient::counter = oldPatientCounter;
+        Department::counter = oldDepartmentCounter;
+        Doctor::counter = oldDoctorCounter;
+        Appointment::counter = oldAppointmentCounter;
+        MaxHeap::arrivalCounter = oldArrivalCounter;
+
         return false;
     }
-    cout << "Patients loaded." << endl;
 
-    cout << "Loading departments..." << endl;
-    if (!loadDepartments(tempDepartments))
-    {
-        cout << "FAILED: departments.txt" << endl;
-        return false;
-    }
-    cout << "Departments loaded." << endl;
-
-    cout << "Loading doctors..." << endl;
-    if (!loadDoctors(tempDoctors))
-    {
-        cout << "FAILED: doctors.txt" << endl;
-        return false;
-    }
-    cout << "Doctors loaded." << endl;
-
-    cout << "Loading appointments..." << endl;
-    if (!loadAppointments(tempAppointments))
-    {
-        cout << "FAILED: appointments.txt" << endl;
-        return false;
-    }
-    cout << "Appointments loaded." << endl;
-
-    cout << "Checking doctor-department relationships..." << endl;
-
+    // Check doctor and department relationships
     for (size_t i = 0; i < tempDoctors.doctors.size(); i++)
     {
         const Doctor& doctor = tempDoctors.doctors[i];
@@ -851,18 +1093,24 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
                         break;
                     }
                 }
+
                 break;
             }
         }
 
         if (!departmentFound || !doctorListed)
         {
-            cout << "FAILED: Doctor ID " << doctor.doctorId
-                << " has an invalid department relationship." << endl;
+            Patient::counter = oldPatientCounter;
+            Department::counter = oldDepartmentCounter;
+            Doctor::counter = oldDoctorCounter;
+            Appointment::counter = oldAppointmentCounter;
+            MaxHeap::arrivalCounter = oldArrivalCounter;
+
             return false;
         }
     }
 
+    // Check whether all department doctor IDs belong to doctors
     for (size_t i = 0; i < tempDepartments.departments.size(); i++)
     {
         const Department& department = tempDepartments.departments[i];
@@ -873,8 +1121,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
             for (size_t k = 0; k < tempDoctors.doctors.size(); k++)
             {
-                if (tempDoctors.doctors[k].doctorId == department.doctorIds[j] &&
-                    tempDoctors.doctors[k].departmentId == department.departmentId)
+                if (tempDoctors.doctors[k].doctorId == department.doctorIds[j] && tempDoctors.doctors[k].departmentId == department.departmentId)
                 {
                     doctorFound = true;
                     break;
@@ -883,35 +1130,83 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
             if (!doctorFound)
             {
-                cout << "FAILED: Department ID " << department.departmentId
-                    << " contains an invalid Doctor ID " << department.doctorIds[j] << endl;
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
                 return false;
             }
         }
     }
 
-    cout << "Checking appointment relationships..." << endl;
-
-    vector<BST::Node*> stack;
-    BST::Node* current = tempAppointments.appointmentTree.root;
-
-    while (current != NULL || !stack.empty())
+    // Add waiting lists for departments that do not have saved triage entries yet
+    for (size_t i = 0; i < tempDepartments.departments.size(); i++)
     {
-        while (current != NULL)
+        int departmentID = tempDepartments.departments[i].departmentId;
+
+        if (tempTriage.findDepartment(departmentID) == NULL)
         {
-            stack.push_back(current);
-            current = current->left;
+            tempTriage.addDepartment(departmentID);
+        }
+    }
+
+    // Check that every saved triage department exists
+    TriageManager::Node* currentDepartment = tempTriage.head;
+
+    while (currentDepartment != NULL)
+    {
+        bool departmentFound = false;
+
+        for (size_t i = 0; i < tempDepartments.departments.size(); i++)
+        {
+            if (tempDepartments.departments[i].departmentId == currentDepartment->departmentID)
+            {
+                departmentFound = true;
+                break;
+            }
         }
 
-        current = stack.back();
-        stack.pop_back();
+        if (!departmentFound)
+        {
+            Patient::counter = oldPatientCounter;
+            Department::counter = oldDepartmentCounter;
+            Doctor::counter = oldDoctorCounter;
+            Appointment::counter = oldAppointmentCounter;
+            MaxHeap::arrivalCounter = oldArrivalCounter;
 
-        const Appointment& appointment = current->appointment;
+            return false;
+        }
+
+        currentDepartment = currentDepartment->next;
+    }
+
+    // Check appointment references and waiting-list entries
+    vector<BST::Node*> appointmentStack;
+    BST::Node* currentAppointment = tempAppointments.appointmentTree.root;
+
+    while (currentAppointment != NULL || !appointmentStack.empty())
+    {
+        while (currentAppointment != NULL)
+        {
+            appointmentStack.push_back(currentAppointment);
+            currentAppointment = currentAppointment->left;
+        }
+
+        currentAppointment = appointmentStack.back();
+        appointmentStack.pop_back();
+
+        const Appointment& appointment = currentAppointment->appointment;
 
         if (tempPatients.patientTable.search(appointment.patientID) == NULL)
         {
-            cout << "FAILED: Appointment ID " << appointment.appointmentID
-                << " refers to missing Patient ID " << appointment.patientID << endl;
+            Patient::counter = oldPatientCounter;
+            Department::counter = oldDepartmentCounter;
+            Doctor::counter = oldDoctorCounter;
+            Appointment::counter = oldAppointmentCounter;
+            MaxHeap::arrivalCounter = oldArrivalCounter;
+
             return false;
         }
 
@@ -928,14 +1223,62 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
         if (!departmentFound)
         {
-            cout << "FAILED: Appointment ID " << appointment.appointmentID
-                << " refers to missing Department ID " << appointment.departmentID << endl;
+            Patient::counter = oldPatientCounter;
+            Department::counter = oldDepartmentCounter;
+            Doctor::counter = oldDoctorCounter;
+            Appointment::counter = oldAppointmentCounter;
+            MaxHeap::arrivalCounter = oldArrivalCounter;
+
             return false;
         }
 
-        current = current->right;
+        currentAppointment = currentAppointment->right;
     }
 
+    currentDepartment = tempTriage.head;
+
+    while (currentDepartment != NULL)
+    {
+        Queue::Node* currentRoutine = currentDepartment->routineQueue.frontNode;
+
+        while (currentRoutine != NULL)
+        {
+            Appointment* appointment = tempAppointments.appointmentTree.search(currentRoutine->appointmentID);
+
+            if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID)
+            {
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
+                return false;
+            }
+
+            currentRoutine = currentRoutine->next;
+        }
+
+        for (int i = 0; i < currentDepartment->urgentHeap.size; i++)
+        {
+            Appointment* appointment = tempAppointments.appointmentTree.search(currentDepartment->urgentHeap.heap[i].appointmentID);
+
+            if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID)
+            {
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
+                return false;
+            }
+        }
+
+        currentDepartment = currentDepartment->next;
+    }
+
+    // Replace the existing data after all files and relationships are valid
     swap(patientManager.patientTable.table, tempPatients.patientTable.table);
     swap(patientManager.patientTable.size, tempPatients.patientTable.size);
 
@@ -943,7 +1286,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
     doctorManager.doctors.swap(tempDoctors.doctors);
 
     swap(appointmentManager.appointmentTree.root, tempAppointments.appointmentTree.root);
+    swap(triageManager.head, tempTriage.head);
 
     return true;
 }
-

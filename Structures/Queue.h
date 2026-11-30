@@ -3,6 +3,8 @@
 
 #include "Common.h"
 
+class FileManager;
+
 class Queue
 {
 private:
@@ -26,6 +28,8 @@ private:
 
     // Keeps count of how many appointments are currently waiting.
     int size;
+
+    friend class FileManager;
 
 public:
     Queue()

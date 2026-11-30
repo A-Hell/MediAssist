@@ -6,6 +6,8 @@
 #include "../Structures/Heap.h"
 #include "../Models/Symptoms.h"
 
+class FileManager;
+
 class TriageManager
 {
 private:
@@ -38,6 +40,7 @@ private:
     bool areSymptomsAllowed(const string& departmentName,
         const vector<Symptom>& symptoms) const;
 
+    friend class FileManager;
 
 public:
 
@@ -50,6 +53,9 @@ public:
 
     // Adds a department and creates its waiting lists.
     bool addDepartment(int departmentID);
+
+	//Removes a department and deletes its waiting lists.
+    bool removeDepartment(int departmentID);
 
     // Adds an appointment using an already calculated triage score.
     bool insertAppointment(int departmentID, int appointmentID, int triageScore);

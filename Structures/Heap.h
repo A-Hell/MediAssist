@@ -6,6 +6,9 @@
 	Sorts appointments based on Triage Score
 	Uses arrival number to break ties in triage score
 */
+
+class FileManager;
+
 class MaxHeap
 {
 	struct Node
@@ -66,6 +69,8 @@ class MaxHeap
 
 		return a.arrivalNumber < b.arrivalNumber;
 	}
+
+	friend class FileManager;
 
 public:
 	// Public Interfaces

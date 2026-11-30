@@ -6,6 +6,7 @@
 #include "../Managers/DoctorManager.h"
 #include "../Managers/PatientManager.h"
 #include "../Managers/AppointmentManager.h"
+#include "../Managers/TriageManager.h"
 
 class FileManager
 {
@@ -26,9 +27,13 @@ public:
     static bool saveAppointments(const AppointmentManager& appointmentManager, const string& filename = "Data/appointments.txt");
     static bool loadAppointments(AppointmentManager& appointmentManager, const string& filename = "Data/appointments.txt");
 
+    // Triage file handling
+    static bool saveTriage(const TriageManager& triageManager, const string& filename = "Data/triage.txt");
+    static bool loadTriage(TriageManager& triageManager, const string& filename = "Data/triage.txt");
+
     // Save and load all hospital data
-    static bool saveAll(const PatientManager& patientManager, const DepartmentManager& departmentManager, const DoctorManager& doctorManager, const AppointmentManager& appointmentManager);
-    static bool loadAll(PatientManager& patientManager, DepartmentManager& departmentManager, DoctorManager& doctorManager, AppointmentManager& appointmentManager);
+    static bool saveAll(const PatientManager& patientManager, const DepartmentManager& departmentManager, const DoctorManager& doctorManager, const AppointmentManager& appointmentManager, const TriageManager& triageManager);
+    static bool loadAll(PatientManager& patientManager, DepartmentManager& departmentManager, DoctorManager& doctorManager, AppointmentManager& appointmentManager, TriageManager& triageManager);
 };
 
 #endif
