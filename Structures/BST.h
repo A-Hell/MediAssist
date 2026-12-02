@@ -108,6 +108,27 @@ class BST
 		inorderTraversal(node->right);
 	}
 
+	// Collects matching appointments in chronological order
+	void collectByDoctorAndStatus(Node* node, int doctorID, const string& status, vector<Appointment>& results) const
+	{
+		if (!node)
+			return;
+		collectByDoctorAndStatus(node->left, doctorID, status, results);
+		if (node->appointment.getDoctorID() == doctorID && node->appointment.getStatus() == status)
+			results.push_back(node->appointment);
+		collectByDoctorAndStatus(node->right, doctorID, status, results);
+	}
+
+	bool hasDoctorAppointmentWithStatus(Node* node, int doctorID, const string& status) const
+	{
+		if (!node)
+			return false;
+		if (node->appointment.getDoctorID() == doctorID && node->appointment.getStatus() == status)
+			return true;
+		return hasDoctorAppointmentWithStatus(node->left, doctorID, status) ||
+			hasDoctorAppointmentWithStatus(node->right, doctorID, status);
+	}
+
 	// Post-order memory cleanup for BST
 	Node* postOrderDelete(Node* node)
 	{
@@ -183,6 +204,20 @@ public:
 			cout << "No appointments found." << endl;
 		else 
 			inorderTraversal(root);
+	}
+
+	// Returns appointments matching a doctor ID and status in chronological order
+	vector<Appointment> getAppointmentsByDoctorAndStatus(int doctorID, const string& status) const
+	{
+		vector<Appointment> results;
+		collectByDoctorAndStatus(root, doctorID, status, results);
+		return results;
+	}
+
+	// Checks whether a doctor has any appointment in the given status
+	bool hasDoctorAppointmentWithStatus(int doctorID, const string& status) const
+	{
+		return hasDoctorAppointmentWithStatus(root, doctorID, status);
 	}
 
 	// Public method to delete the entire tree

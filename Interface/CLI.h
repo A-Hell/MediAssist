@@ -31,7 +31,7 @@ private:
 	void registerAppointment();
 	void displayAppointmentDetails();
 	void handleAppointmentUpdation();
-	void handleAppointmentStatusUpdate();
+	void cancelAppointment();
 
     // ---------- Doctor Menu Functions ----------
     void handleDoctorMenu();
@@ -41,6 +41,9 @@ private:
 	void displayDoctorDetails();
 	void handleDoctorUpdation();
 	void removeDoctor();
+	void viewAssignedPatients();
+	void provideConsultation();
+	void printAssignedAppointments(const vector<AssignedAppointmentInfo>& assignedList) const;
 
 	// ---------- Department Menu Functions ----------
 	void handleDepartmentMenu();
@@ -61,6 +64,7 @@ private:
 	void displayDepartmentUrgentWaitingList(int departmentID);
 	void displayNextEligibleAppointment(int departmentID);
 	void processNextPatientForDepartment(int departmentID);
+	void checkInAppointment();
 	void printWaitingAppointmentEntry(const WaitingAppointmentInfo& entry, bool showScore) const;
 
 	// ---------- Utility Functions ----------

@@ -58,6 +58,69 @@ struct DoctorAssignmentResult
     string doctorName = "Unassigned";
 };
 
+struct AssignedAppointmentInfo
+{
+    Appointment appointment;
+    string patientName = "Unknown";
+    string departmentName = "Unknown";
+    bool patientFound = false;
+};
+
+enum class ConsultationStatus
+{
+    Success,
+    DoctorNotFound,
+    AppointmentNotFound,
+    DoctorMismatch,
+    InvalidAppointmentStatus,
+    NoAssignedDoctor,
+    DoctorAlreadyAvailable,
+    InvalidVerdict,
+    Failed
+};
+
+struct ConsultationResult
+{
+    bool success = false;
+    ConsultationStatus status = ConsultationStatus::Failed;
+    string message = "";
+
+    int appointmentID = -1;
+    int patientID = -1;
+    string patientName = "Unknown";
+    int departmentID = -1;
+    string departmentName = "Unknown";
+    int doctorID = -1;
+    string doctorName = "Unknown";
+    string verdict = "No Verdict";
+};
+
+enum class CheckInStatus
+{
+    Success,
+    AppointmentNotFound,
+    AlreadyCheckedIn,
+    AlreadyAssigned,
+    InvalidAppointmentStatus,
+    DepartmentNotFound,
+    InsertionFailed
+};
+
+struct CheckInResult
+{
+    bool success = false;
+    CheckInStatus status = CheckInStatus::InsertionFailed;
+    string message = "";
+
+    int appointmentID = -1;
+    int patientID = -1;
+    string patientName = "Unknown";
+    int departmentID = -1;
+    string departmentName = "Unknown";
+    int triageScore = 0;
+    Priority priority = Priority::Routine;
+};
+
 class HospitalSystem
 {
 private:
@@ -177,8 +240,14 @@ public:
 
     // Appointment status management
     bool cancelAppointment(int appointmentID);
-    bool completeAppointment(int appointmentID);
+    bool completeAppointment(int appointmentID, const string& verdict);
     bool setAppointmentWaiting(int appointmentID);
+    bool checkInAppointment(int appointmentID, CheckInResult& result);
+
+    // Consultation management
+    bool getAssignedAppointmentsForDoctor(int doctorID, vector<AssignedAppointmentInfo>& outList);
+    bool completeConsultation(int appointmentID, const string& verdict, ConsultationResult& result);
+    bool completeConsultation(int doctorID, int appointmentID, const string& verdict, ConsultationResult& result);
 
     void displayAllAppointments();
 
@@ -195,6 +264,7 @@ public:
     WaitingAppointmentInfo buildWaitingAppointmentInfo(const TriageEntry& entry, int departmentID, const string& departmentName);
     bool getWaitingListByPriority(int departmentID, Priority priority, vector<WaitingAppointmentInfo>& outList);
     bool retrieveNextWaitingAppointment(int departmentID, bool removeEntry, WaitingAppointmentInfo& outInfo, bool& hasWaiting);
+    bool completeConsultationInternal(int expectedDoctorID, int appointmentID, const string& verdict, ConsultationResult& result);
 
     // Waiting-list display operations
     bool displayWaitingLists(int departmentID) const;

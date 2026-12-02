@@ -206,6 +206,13 @@ bool AppointmentManager::cancelAppointment(int appointmentID)
 
 	if (appointment)
 	{
+		// Completed or already cancelled appointments cannot be cancelled
+		if (appointment->status == "Completed" || appointment->status == "Cancelled")
+			return false;
+
+		if (appointment->status == "Assigned")
+			appointment->doctorID = -1;
+
 		appointment->status = "Cancelled";
 		return true;
 	}
@@ -216,20 +223,58 @@ bool AppointmentManager::cancelAppointment(int appointmentID)
 	}
 }
 
-bool AppointmentManager::completeAppointment(int appointmentID)
+// Completes an Assigned appointment after validating verdict and status
+bool AppointmentManager::completeAppointment(int appointmentID, const string& verdict)
 {
-	Appointment* appointment = appointmentTree.search(appointmentID);
+	if (appointmentID <= 0 || !Appointment::isValidVerdict(verdict))
+		return false;
 
-	if (appointment)
-	{
-		appointment->status = "Completed";
-		return true;
-	}
-	else
+	Appointment* appointment = appointmentTree.search(appointmentID);
+	if (!appointment)
 	{
 		cout << RED << "Error: Appointment with ID " << appointmentID << " not found." << RESET << endl;
 		return false;
 	}
+
+	if (appointment->status != "Assigned" || !appointment->hasAssignedDoctor())
+		return false;
+
+	if (!appointment->setVerdict(verdict))
+		return false;
+
+	appointment->status = "Completed";
+	return true;
+}
+
+// Restores Assigned status and default verdict if completion rollback is needed
+bool AppointmentManager::revertCompletionToAssigned(int appointmentID)
+{
+	if (appointmentID <= 0)
+		return false;
+
+	Appointment* appointment = appointmentTree.search(appointmentID);
+	if (!appointment || appointment->status != "Completed")
+		return false;
+
+	appointment->verdict = "No Verdict";
+	appointment->status = "Assigned";
+	return true;
+}
+
+vector<Appointment> AppointmentManager::getAssignedAppointmentsForDoctor(int doctorID) const
+{
+	if (doctorID <= 0)
+		return vector<Appointment>();
+
+	return appointmentTree.getAppointmentsByDoctorAndStatus(doctorID, "Assigned");
+}
+
+bool AppointmentManager::hasAssignedAppointments(int doctorID) const
+{
+	if (doctorID <= 0)
+		return false;
+
+	return appointmentTree.hasDoctorAppointmentWithStatus(doctorID, "Assigned");
 }
 
 void AppointmentManager::displayAppointments()

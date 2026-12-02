@@ -363,6 +363,9 @@ void CLI::handleAppointmentMenu()
 			hospital.displayAllAppointments();
 			createPause("\nPress Enter to return to the Appointment Menu...");
 			break;
+		case 5:
+			cancelAppointment();
+			break;
 		case 99:
 			return;
 		case 0:
@@ -382,6 +385,7 @@ void CLI::showAppointmentMenu()
 	cout << "2: Display Appointment Details" << endl;
 	cout << "3: Update Appointment Details" << endl;
 	cout << "4: Display All Appointments" << endl;
+	cout << "5: Cancel Appointment" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -501,22 +505,35 @@ void CLI::displayAppointmentDetails()
 void CLI::handleAppointmentUpdation()
 {
 	int choice, appointmentID;
-	int statusChoice;
 	string temp3;
 
 	cout << BOLD + GREEN + "Enter Appointment ID to update details: " + RESET + GRAY + ITALIC;
 	cin >> appointmentID;
 	cout << RESET;
 
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Appointment ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the Appointment Menu...";
+		cin.get();
+		return;
+	}
+
 	const Appointment* appointment = hospital.findAppointment(appointmentID);
 	if (appointment)
 	{
 		do {
+			// Refresh pointer each iteration because BST date/time updates reinsert the node
+			appointment = hospital.findAppointment(appointmentID);
+			if (!appointment) {
+				break;
+			}
+
 			clearScreen();
 			cout << BOLD + UNDERLINE + "Update Appointment Details:" + RESET << endl;
 			cout << "1: Update Date" << "( Current: " << appointment->getAppointmentDate() << " )" << endl;
 			cout << "2: Update Time" << "( Current: " << appointment->getAppointmentTime() << " )" << endl;
-			cout << "3: Update Status" << "( Current: " << appointment->getStatus() << " )" << endl;
 			cout << "99: Go Back" << endl;
 			cout << "0: Exit" << endl;
 
@@ -554,43 +571,6 @@ void CLI::handleAppointmentUpdation()
 				createPause("\nPress Enter to return to continue...");
 				break;
 
-			case 3:
-				// display status options
-				cout << BOLD + GREEN + "\nAvailable Status Options:" + RESET << endl;
-				cout << "1: Waiting" << endl;
-				cout << "2: Completed" << endl;
-				cout << "3: Cancelled" << endl;
-				cout << BOLD + GREEN + "Enter new Status: " + RESET + GRAY + ITALIC;
-				cin >> statusChoice;
-				switch (statusChoice) {
-				case 1:
-					if (hospital.setAppointmentWaiting(appointmentID)) {
-						cout << DYELLOW + BOLD + "Appointment status updated to Waiting." << RESET << endl;
-					}
-					else {
-						cout << RED + BOLD + "Failed to update appointment status." << RESET << endl;
-					}
-					break;
-				case 2:
-					if (hospital.completeAppointment(appointmentID)) {
-						cout << DYELLOW + BOLD + "Appointment status updated to Completed." << RESET << endl;
-					}
-					else {
-						cout << RED + BOLD + "Failed to update appointment status." << RESET << endl;
-					}
-					break;
-				case 3:
-					if (hospital.cancelAppointment(appointmentID)) {
-						cout << DYELLOW + BOLD + "Appointment status updated to Cancelled." << RESET << endl;
-					}
-					else {
-						cout << RED + BOLD + "Failed to update appointment status." << RESET << endl;
-					}
-					break;
-				default:
-					cout << RED + BOLD + "Invalid status choice." << RESET << endl;
-				}
-
 			case 99:
 				return;
 			case 0:
@@ -603,6 +583,33 @@ void CLI::handleAppointmentUpdation()
 	}
 	else
 		cout << RED + BOLD + "Appointment with ID " << appointmentID << " not found." << RESET << endl;
+
+	createPause("\nPress Enter to return to the Appointment Menu...");
+}
+
+void CLI::cancelAppointment()
+{
+	clearScreen();
+	int appointmentID;
+	cout << BOLD + GREEN + "Enter Appointment ID to cancel: " + RESET + GRAY + ITALIC;
+	cin >> appointmentID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Appointment ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the Appointment Menu...";
+		cin.get();
+		return;
+	}
+
+	if (hospital.cancelAppointment(appointmentID)) {
+		cout << DYELLOW + BOLD + "Appointment cancelled successfully." << RESET << endl;
+	}
+	else {
+		cout << RED + BOLD + "Failed to cancel appointment (it may not exist, or is already Completed/Cancelled)." << RESET << endl;
+	}
 
 	createPause("\nPress Enter to return to the Appointment Menu...");
 }
@@ -627,6 +634,7 @@ void CLI::handleDoctorMenu()
 			displayDoctorDetails();
 			break;
 		case 3:
+			handleDoctorUpdation();
 			break;
 		case 4:
 			removeDoctor();
@@ -652,6 +660,12 @@ void CLI::handleDoctorMenu()
 			hospital.displayDoctorsByDepartment(departmentID);
 			createPause("\nPress Enter to return to the Doctor Menu...");
 			break;
+		case 8:
+			viewAssignedPatients();
+			break;
+		case 9:
+			provideConsultation();
+			break;
 		case 99:
 			return;
 		case 0:
@@ -674,6 +688,8 @@ void CLI::showDoctorMenu()
 	cout << "5: Display All Doctors" << endl;
 	cout << "6: Display Available Doctors" << endl;
 	cout << "7: Display Doctors by Department" << endl;
+	cout << "8: View Assigned Patients" << endl;
+	cout << "9: Provide Consultation" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -866,7 +882,164 @@ void CLI::handleDoctorUpdation()
 		cout << RED + BOLD + "Doctor with ID " << doctorID << " not found." << RESET << endl;
 
 	createPause("\nPress Enter to return to the Doctor Menu...");
-	handleDoctorMenu();
+}
+
+void CLI::printAssignedAppointments(const vector<AssignedAppointmentInfo>& assignedList) const
+{
+	for (size_t i = 0; i < assignedList.size(); ++i) {
+		const Appointment& appt = assignedList[i].appointment;
+		cout << "\n" << CYAN + BOLD + "[Assigned #" << (i + 1) << "]" + RESET << endl;
+		cout << BOLD + "Patient Name: " + RESET << assignedList[i].patientName << endl;
+		cout << BOLD + "Department: " + RESET << assignedList[i].departmentName << endl;
+		cout << appt;
+	}
+}
+
+void CLI::viewAssignedPatients()
+{
+	clearScreen();
+	int doctorID;
+	cout << BOLD + GREEN + "Enter Doctor ID to view assigned patients: " + RESET + GRAY + ITALIC;
+	cin >> doctorID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Doctor ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the Doctor Menu...";
+		cin.get();
+		return;
+	}
+
+	Doctor* doctor = hospital.findDoctor(doctorID);
+	if (!doctor) {
+		cout << RED + BOLD + "Doctor with ID " << doctorID << " not found." + RESET << endl;
+		createPause("\nPress Enter to return to the Doctor Menu...");
+		return;
+	}
+
+	vector<AssignedAppointmentInfo> assignedList;
+	hospital.getAssignedAppointmentsForDoctor(doctorID, assignedList);
+
+	cout << BOLD + UNDERLINE + "Assigned Patients - " << doctor->getName()
+		<< " (ID: " << doctor->getDoctorId() << ")" + RESET << endl;
+
+	if (assignedList.empty()) {
+		cout << YELLOW + "No patients currently assigned to this doctor." + RESET << endl;
+	}
+	else {
+		printAssignedAppointments(assignedList);
+	}
+
+	createPause("\nPress Enter to return to the Doctor Menu...");
+}
+
+void CLI::provideConsultation()
+{
+	clearScreen();
+	int doctorID;
+	cout << BOLD + UNDERLINE + "Provide Consultation:" + RESET << endl;
+	cout << BOLD + GREEN + "Enter Doctor ID: " + RESET + GRAY + ITALIC;
+	cin >> doctorID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Doctor ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the Doctor Menu...";
+		cin.get();
+		return;
+	}
+
+	Doctor* doctor = hospital.findDoctor(doctorID);
+	if (!doctor) {
+		cout << RED + BOLD + "Doctor with ID " << doctorID << " not found." + RESET << endl;
+		createPause("\nPress Enter to return to the Doctor Menu...");
+		return;
+	}
+
+	vector<AssignedAppointmentInfo> assignedList;
+	hospital.getAssignedAppointmentsForDoctor(doctorID, assignedList);
+
+	cout << BOLD + "\nAssigned Appointments for " << doctor->getName()
+		<< " (ID: " << doctor->getDoctorId() << "):" + RESET << endl;
+
+	if (assignedList.empty()) {
+		cout << YELLOW + "No assigned appointments found for this doctor." + RESET << endl;
+		createPause("\nPress Enter to return to the Doctor Menu...");
+		return;
+	}
+
+	printAssignedAppointments(assignedList);
+
+	int appointmentID;
+	cout << BOLD + GREEN + "\nEnter Appointment ID to consult: " + RESET + GRAY + ITALIC;
+	cin >> appointmentID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Appointment ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the Doctor Menu...";
+		cin.get();
+		return;
+	}
+
+	// Find selected appointment within this doctor's assigned list
+	int selectedIndex = -1;
+	for (size_t i = 0; i < assignedList.size(); ++i) {
+		if (assignedList[i].appointment.getAppointmentID() == appointmentID) {
+			selectedIndex = static_cast<int>(i);
+			break;
+		}
+	}
+
+	if (selectedIndex == -1) {
+		cout << RED + BOLD + "Appointment ID " << appointmentID
+			<< " is not currently assigned to " << doctor->getName() << "." + RESET << endl;
+		createPause("\nPress Enter to return to the Doctor Menu...");
+		return;
+	}
+
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Consultation Details:" + RESET << endl;
+	cout << BOLD + "Patient Name: " + RESET << assignedList[selectedIndex].patientName << endl;
+	cout << BOLD + "Department: " + RESET << assignedList[selectedIndex].departmentName << endl;
+	cout << assignedList[selectedIndex].appointment << endl;
+
+	string verdict;
+	cout << BOLD + GREEN + "Enter consultation verdict / prescription: " + RESET + GRAY + ITALIC;
+	clearInputBuffer();
+	getline(cin, verdict);
+	cout << RESET;
+
+	char confirm;
+	cout << BOLD + GREEN + "Confirm consultation completion? (y/n): " + RESET + GRAY + ITALIC;
+	cin >> confirm;
+	cout << RESET;
+
+	if (confirm != 'y' && confirm != 'Y') {
+		cout << YELLOW + "Consultation completion cancelled. Appointment remains Assigned." + RESET << endl;
+		createPause("\nPress Enter to return to the Doctor Menu...");
+		return;
+	}
+
+	ConsultationResult result;
+	if (hospital.completeConsultation(doctorID, appointmentID, verdict, result)) {
+		cout << GREEN + BOLD + result.message + RESET << endl;
+		cout << BOLD + "Appointment ID: " + RESET << result.appointmentID << endl;
+		cout << BOLD + "Patient: " + RESET << result.patientName << " (ID: " << result.patientID << ")" << endl;
+		cout << BOLD + "Doctor: " + RESET << result.doctorName << " (ID: " << result.doctorID << ") is now Available." << endl;
+		cout << BOLD + "Saved Verdict: " + RESET << result.verdict << endl;
+	}
+	else {
+		cout << RED + BOLD + "Consultation Failed: " << result.message + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Doctor Menu...");
 }
 
 // ---------- Department Menu Functions ----------
@@ -1227,6 +1400,9 @@ void CLI::handleWaitingListMenu()
 				processNextPatientForDepartment(selectedDepartmentID);
 			}
 			break;
+		case 6:
+			checkInAppointment();
+			break;
 		case 99:
 			return;
 		case 0:
@@ -1249,6 +1425,7 @@ void CLI::showWaitingListMenu(int selectedDepartmentID)
 	cout << "3: View Urgent Waiting List" << endl;
 	cout << "4: View Next Eligible Appointment" << endl;
 	cout << "5: Process / Assign Next Patient" << endl;
+	cout << "6: Check In Appointment" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -1448,6 +1625,42 @@ void CLI::processNextPatientForDepartment(int departmentID)
 	}
 	else {
 		cout << RED + BOLD + "Assignment Failed: " << result.message + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Waiting List Menu...");
+}
+
+// Checks in a Scheduled appointment into its department's waiting list
+void CLI::checkInAppointment()
+{
+	clearScreen();
+	int appointmentID;
+	cout << BOLD + UNDERLINE + "Check In Appointment:" + RESET << endl;
+	cout << BOLD + GREEN + "Enter Appointment ID: " + RESET + GRAY + ITALIC;
+	cin >> appointmentID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Appointment ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the Waiting List Menu...";
+		cin.get();
+		return;
+	}
+
+	CheckInResult result;
+	if (hospital.checkInAppointment(appointmentID, result)) {
+		cout << GREEN + BOLD + result.message + RESET << endl;
+		cout << BOLD + "Appointment ID: " + RESET << result.appointmentID << endl;
+		cout << BOLD + "Patient: " + RESET << result.patientName << " (ID: " << result.patientID << ")" << endl;
+		cout << BOLD + "Department: " + RESET << result.departmentName << " (ID: " << result.departmentID << ")" << endl;
+		cout << BOLD + "Triage Category: " + RESET
+			<< (result.priority == Priority::Urgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET))
+			<< " (Score: " << result.triageScore << ")" << endl;
+	}
+	else {
+		cout << RED + BOLD + "Check-In Failed: " << result.message + RESET << endl;
 	}
 
 	createPause("\nPress Enter to return to the Waiting List Menu...");

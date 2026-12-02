@@ -163,7 +163,16 @@ int HospitalSystem::registerDoctor(int departmentID, const string& name, const s
     return ID;
 }
 
-bool HospitalSystem::removeDoctor(int doctorID) {
+bool HospitalSystem::removeDoctor(int doctorID){
+    if (!doctorManager.doctorExists(doctorID)) {
+        return false;
+    }
+
+    // Prevent removing a doctor who still has active assigned appointments
+    if (appointmentManager.hasAssignedAppointments(doctorID)) {
+        return false;
+    }
+
     int departmentID = departmentManager.findDoctorsDepartment(doctorID);
     if (departmentID != -1) {
         departmentManager.removeDoctorFromDepartment(departmentID, doctorID);
@@ -244,73 +253,316 @@ bool HospitalSystem::cancelAppointment(int appointmentID)
         return false;
     }
 
+    string currentStatus = appointment->getStatus();
+
+    // Completed or already cancelled appointments cannot be cancelled
+    if (currentStatus == "Completed" || currentStatus == "Cancelled")
+    {
+        return false;
+    }
+
     // Remove the appointment from its waiting list if it is waiting
-    if (appointment->getStatus() == "Waiting")
+    if (currentStatus == "Waiting")
     {
         if (!triageManager.removeAppointment(appointment->getDepartmentID(), appointmentID))
         {
             return false;
         }
+        return appointmentManager.cancelAppointment(appointmentID);
+    }
+
+    // Release the assigned doctor when cancelling an Assigned appointment
+    if (currentStatus == "Assigned")
+    {
+        if (!appointment->hasAssignedDoctor())
+        {
+            return false;
+        }
+
+        int doctorID = appointment->getDoctorID();
+        Doctor* doctor = doctorManager.searchDoctor(doctorID);
+        if (doctor == nullptr)
+        {
+            return false;
+        }
+
+        bool previousAvailability = doctor->isAvailable();
+        if (!doctorManager.updateDoctorAvailability(doctorID, true))
+        {
+            return false;
+        }
+
+        if (!appointmentManager.cancelAppointment(appointmentID))
+        {
+            doctorManager.updateDoctorAvailability(doctorID, previousAvailability);
+            return false;
+        }
+
+        return true;
     }
 
     return appointmentManager.cancelAppointment(appointmentID);
 }
 
 
-bool HospitalSystem::completeAppointment(int appointmentID)
+bool HospitalSystem::completeAppointment(int appointmentID, const string& verdict)
 {
-    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+    ConsultationResult result;
+    return completeConsultation(appointmentID, verdict, result);
+}
 
-    if (appointment == NULL)
+bool HospitalSystem::getAssignedAppointmentsForDoctor(int doctorID, vector<AssignedAppointmentInfo>& outList)
+{
+    outList.clear();
+
+    if (doctorManager.searchDoctor(doctorID) == nullptr)
     {
         return false;
     }
 
-    // Remove the appointment from its waiting list if it is waiting
-    if (appointment->getStatus() == "Waiting")
+    vector<Appointment> assigned = appointmentManager.getAssignedAppointmentsForDoctor(doctorID);
+    outList.reserve(assigned.size());
+
+    for (size_t i = 0; i < assigned.size(); ++i)
     {
-        if (!triageManager.removeAppointment(appointment->getDepartmentID(), appointmentID))
+        AssignedAppointmentInfo info;
+        info.appointment = assigned[i];
+
+        Patient* patient = patientManager.searchPatient(assigned[i].getPatientID());
+        if (patient != nullptr)
         {
-            return false;
+            info.patientFound = true;
+            info.patientName = patient->getName();
         }
+
+        Department* department = departmentManager.searchDepartment(assigned[i].getDepartmentID());
+        if (department != nullptr)
+        {
+            info.departmentName = department->getName();
+        }
+
+        outList.push_back(info);
     }
 
-    return appointmentManager.completeAppointment(appointmentID);
+    return true;
+}
+
+bool HospitalSystem::completeConsultationInternal(int expectedDoctorID, int appointmentID, const string& verdict, ConsultationResult& result)
+{
+    result = ConsultationResult();
+    result.appointmentID = appointmentID;
+
+    if (expectedDoctorID != -1 && doctorManager.searchDoctor(expectedDoctorID) == nullptr)
+    {
+        result.status = ConsultationStatus::DoctorNotFound;
+        result.message = "Doctor not found.";
+        return false;
+    }
+
+    if (!Appointment::isValidVerdict(verdict))
+    {
+        result.status = ConsultationStatus::InvalidVerdict;
+        result.message = "Consultation verdict cannot be empty or 'No Verdict'.";
+        return false;
+    }
+
+    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+    if (appointment == nullptr)
+    {
+        result.status = ConsultationStatus::AppointmentNotFound;
+        result.message = "Appointment not found.";
+        return false;
+    }
+
+    result.patientID = appointment->getPatientID();
+    result.departmentID = appointment->getDepartmentID();
+
+    Patient* patient = patientManager.searchPatient(result.patientID);
+    if (patient != nullptr)
+    {
+        result.patientName = patient->getName();
+    }
+
+    Department* department = departmentManager.searchDepartment(result.departmentID);
+    if (department != nullptr)
+    {
+        result.departmentName = department->getName();
+    }
+
+    if (appointment->getStatus() != "Assigned")
+    {
+        result.status = ConsultationStatus::InvalidAppointmentStatus;
+        result.message = (appointment->getStatus() == "Completed")
+            ? "Appointment has already been completed."
+            : "Only Assigned appointments can be completed.";
+        return false;
+    }
+
+    if (!appointment->hasAssignedDoctor())
+    {
+        result.status = ConsultationStatus::NoAssignedDoctor;
+        result.message = "Appointment does not have an assigned doctor.";
+        return false;
+    }
+
+    int assignedDoctorID = appointment->getDoctorID();
+    if (expectedDoctorID != -1 && assignedDoctorID != expectedDoctorID)
+    {
+        result.status = ConsultationStatus::DoctorMismatch;
+        result.message = "This appointment is not assigned to the selected doctor.";
+        return false;
+    }
+
+    Doctor* doctor = doctorManager.searchDoctor(assignedDoctorID);
+    if (doctor == nullptr)
+    {
+        result.status = ConsultationStatus::DoctorNotFound;
+        result.message = "Assigned doctor record not found.";
+        return false;
+    }
+
+    if (doctor->isAvailable())
+    {
+        result.status = ConsultationStatus::DoctorAlreadyAvailable;
+        result.message = "Assigned doctor is not currently marked unavailable.";
+        return false;
+    }
+
+    result.doctorID = doctor->getDoctorId();
+    result.doctorName = doctor->getName();
+
+    // Save verdict and mark Completed, then restore doctor availability with rollback if needed
+    if (!appointmentManager.completeAppointment(appointmentID, verdict))
+    {
+        result.status = ConsultationStatus::Failed;
+        result.message = "Failed to complete appointment.";
+        return false;
+    }
+
+    if (!doctorManager.updateDoctorAvailability(result.doctorID, true))
+    {
+        appointmentManager.revertCompletionToAssigned(appointmentID);
+        result.status = ConsultationStatus::Failed;
+        result.message = "Failed to restore doctor availability. Changes rolled back.";
+        return false;
+    }
+
+    result.success = true;
+    result.status = ConsultationStatus::Success;
+    result.verdict = appointment->getVerdict();
+    result.message = "Consultation completed successfully.";
+    return true;
+}
+
+bool HospitalSystem::completeConsultation(int appointmentID, const string& verdict, ConsultationResult& result)
+{
+    return completeConsultationInternal(-1, appointmentID, verdict, result);
+}
+
+bool HospitalSystem::completeConsultation(int doctorID, int appointmentID, const string& verdict, ConsultationResult& result)
+{
+    return completeConsultationInternal(doctorID, appointmentID, verdict, result);
 }
 
 
-bool HospitalSystem::setAppointmentWaiting(int appointmentID)
+bool HospitalSystem::checkInAppointment(int appointmentID, CheckInResult& result)
 {
+    result = CheckInResult();
+    result.appointmentID = appointmentID;
+
+    if (appointmentID <= 0)
+    {
+        result.status = CheckInStatus::AppointmentNotFound;
+        result.message = "Invalid appointment ID.";
+        return false;
+    }
+
     Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
-
-    if (appointment == NULL)
+    if (appointment == nullptr)
     {
+        result.status = CheckInStatus::AppointmentNotFound;
+        result.message = "Appointment not found.";
         return false;
     }
 
-    if (appointment->getStatus() != "Scheduled")
+    result.patientID = appointment->getPatientID();
+    result.departmentID = appointment->getDepartmentID();
+
+    Patient* patient = patientManager.searchPatient(result.patientID);
+    if (patient != nullptr)
     {
+        result.patientName = patient->getName();
+    }
+
+    string currentStatus = appointment->getStatus();
+    if (currentStatus == "Waiting")
+    {
+        result.status = CheckInStatus::AlreadyCheckedIn;
+        result.message = "Appointment is already checked in and waiting.";
         return false;
     }
 
-    // Find the department of this appointment
-    Department* department = departmentManager.searchDepartment(appointment->getDepartmentID());
-
-    if (department == NULL)
+    if (currentStatus == "Assigned")
     {
+        result.status = CheckInStatus::AlreadyAssigned;
+        result.message = "Appointment is already assigned to a doctor.";
         return false;
     }
+
+    if (currentStatus != "Scheduled")
+    {
+        result.status = CheckInStatus::InvalidAppointmentStatus;
+        result.message = "Only Scheduled appointments can be checked in.";
+        return false;
+    }
+
+    if (appointment->hasAssignedDoctor())
+    {
+        result.status = CheckInStatus::AlreadyAssigned;
+        result.message = "Appointment is already assigned to a doctor.";
+        return false;
+    }
+
+    Department* department = departmentManager.searchDepartment(result.departmentID);
+    if (department == nullptr || !triageManager.departmentExists(result.departmentID))
+    {
+        result.status = CheckInStatus::DepartmentNotFound;
+        result.message = "Department not found.";
+        return false;
+    }
+
+    result.departmentName = department->getName();
 
     int triageScore = 0;
 
-    // Calculate the triage score and add the appointment to the correct waiting list
-    if (!triageManager.insertAppointment(appointment->getDepartmentID(), appointmentID, department->getName(), appointment->getSymptoms(), triageScore))
+    // Insert into the department's queue or heap before switching status to Waiting
+    if (!triageManager.insertAppointment(result.departmentID, appointmentID, department->getName(), appointment->getSymptoms(), triageScore))
     {
+        result.status = CheckInStatus::InsertionFailed;
+        result.message = "Failed to add appointment to the waiting list.";
         return false;
     }
 
-    // Change the appointment status after successfully adding it to a waiting list
-    return appointmentManager.setAppointmentWaiting(appointmentID);
+    if (!appointmentManager.setAppointmentWaiting(appointmentID))
+    {
+        triageManager.removeAppointment(result.departmentID, appointmentID);
+        result.status = CheckInStatus::InsertionFailed;
+        result.message = "Failed to update appointment status. Waiting list insertion rolled back.";
+        return false;
+    }
+
+    result.success = true;
+    result.status = CheckInStatus::Success;
+    result.triageScore = triageScore;
+    result.priority = determinePriority(triageScore);
+    result.message = "Appointment checked in successfully.";
+    return true;
+}
+
+bool HospitalSystem::setAppointmentWaiting(int appointmentID)
+{
+    CheckInResult result;
+    return checkInAppointment(appointmentID, result);
 }
 
 

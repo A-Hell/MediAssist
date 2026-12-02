@@ -16,6 +16,7 @@ class Appointment
     string appointmentTime;
     string appointmentDate;
     string status;
+    string verdict = "No Verdict";
 
     inline static int counter = 1;
 
@@ -27,16 +28,40 @@ class Appointment
         return counter++;
     }
 
+    // Controlled setter for friends after validation
+    bool setVerdict(const string& newVerdict)
+    {
+        if (!isValidVerdict(newVerdict))
+            return false;
+        verdict = newVerdict;
+        return true;
+    }
+
 public:
 	// Constructors
-    Appointment() : appointmentID(0), patientID(0), departmentID(0), doctorID(-1), appointmentDate("N/A"), appointmentTime("N/A"), status("Scheduled")
+    Appointment() : appointmentID(0), patientID(0), departmentID(0), doctorID(-1), appointmentDate("N/A"), appointmentTime("N/A"), status("Scheduled"), verdict("No Verdict")
     { appointmentID = generateAppointmentID(); }
 
-    Appointment(int patientID, int departmentID, const vector<Symptom> symptoms, string appointmentDate, string appointmentTime, string status = "Scheduled", int doctorID = -1) : appointmentID(0), patientID(patientID), departmentID(departmentID), doctorID(doctorID), symptoms(symptoms), appointmentDate(appointmentDate), appointmentTime(appointmentTime), status(status)
+    Appointment(int patientID, int departmentID, const vector<Symptom> symptoms, string appointmentDate, string appointmentTime, string status = "Scheduled", int doctorID = -1, string verdict = "No Verdict") : appointmentID(0), patientID(patientID), departmentID(departmentID), doctorID(doctorID), symptoms(symptoms), appointmentDate(appointmentDate), appointmentTime(appointmentTime), status(status), verdict(verdict)
     { appointmentID = generateAppointmentID(); }
+
+    // Rejects empty, whitespace-only, or default "No Verdict" values
+    static bool isValidVerdict(const string& candidate)
+    {
+        if (candidate.empty() || candidate == "No Verdict")
+            return false;
+
+        for (size_t i = 0; i < candidate.length(); ++i)
+        {
+            if (!isspace(static_cast<unsigned char>(candidate[i])))
+                return true;
+        }
+        return false;
+    }
 
     // Public Getters
     string getStatus() const { return status; }
+    string getVerdict() const { return verdict; }
     int getPatientID() const { return patientID; }
     int getDepartmentID() const { return departmentID; }
     int getDoctorID() const { return doctorID; }
@@ -102,6 +127,7 @@ public:
             out << CYAN + appointment.status + RESET << endl;
         else
 			out << appointment.status << endl;
+        out << BOLD + "Verdict: " + RESET << appointment.verdict << endl;
         return out;
     }
 };

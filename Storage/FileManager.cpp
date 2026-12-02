@@ -567,7 +567,7 @@ bool FileManager::saveAppointments(const AppointmentManager& appointmentManager,
         current = current->right;
     }
 
-    file << "MEDIASSIST_APPOINTMENTS_V1" << endl;
+    file << "MEDIASSIST_APPOINTMENTS_V2" << endl;
     file << "AppointmentCount " << appointments.size() << endl;
 
     for (size_t i = 0; i < appointments.size(); i++)
@@ -582,6 +582,7 @@ bool FileManager::saveAppointments(const AppointmentManager& appointmentManager,
         file << "Date " << quoted(appointment.appointmentDate) << endl;
         file << "Time " << quoted(appointment.appointmentTime) << endl;
         file << "Status " << quoted(appointment.status) << endl;
+        file << "Verdict " << quoted(appointment.verdict) << endl;
         file << "SymptomCount " << appointment.symptoms.size() << endl;
 
         for (size_t j = 0; j < appointment.symptoms.size(); j++)
@@ -621,10 +622,12 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
         return false;
     }
 
-    if (header != "MEDIASSIST_APPOINTMENTS_V1")
+    if (header != "MEDIASSIST_APPOINTMENTS_V1" && header != "MEDIASSIST_APPOINTMENTS_V2")
     {
         return false;
     }
+
+    bool isV2 = (header == "MEDIASSIST_APPOINTMENTS_V2");
 
     if (!(file >> label >> count) || label != "AppointmentCount" || count < 0)
     {
@@ -640,6 +643,7 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
         string date;
         string time;
         string status;
+        string verdict = "No Verdict";
         vector<Symptom> symptoms;
     };
 
@@ -707,6 +711,35 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
             return false;
         }
 
+        if (data.status == "Assigned" && data.doctorID <= 0)
+        {
+            return false;
+        }
+
+        // V2 files store Verdict; normalize any legacy "/0" default to "No Verdict"
+        if (isV2)
+        {
+            if (!(file >> label >> quoted(data.verdict)) || label != "Verdict" || data.verdict.empty())
+            {
+                return false;
+            }
+
+            if (data.verdict == "/0")
+            {
+                data.verdict = "No Verdict";
+            }
+
+            if (data.status == "Completed" && !Appointment::isValidVerdict(data.verdict))
+            {
+                return false;
+            }
+
+            if (data.status != "Completed" && data.verdict != "No Verdict")
+            {
+                return false;
+            }
+        }
+
         if (!(file >> label >> symptomCount) || label != "SymptomCount" || symptomCount < 0)
         {
             return false;
@@ -759,7 +792,7 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
     for (size_t i = 0; i < loadedData.size(); i++)
     {
         Appointment appointment(loadedData[i].patientID, loadedData[i].departmentID,
-            loadedData[i].symptoms, loadedData[i].date, loadedData[i].time, loadedData[i].status, loadedData[i].doctorID);
+            loadedData[i].symptoms, loadedData[i].date, loadedData[i].time, loadedData[i].status, loadedData[i].doctorID, loadedData[i].verdict);
 
         appointment.appointmentID = loadedData[i].id;
 

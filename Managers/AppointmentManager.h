@@ -29,8 +29,12 @@ public:
     bool setAppointmentWaiting(int appointmentID);
     bool assignDoctor(int appointmentID, int doctorID);
     bool revertAssignmentToWaiting(int appointmentID);
+    bool revertCompletionToAssigned(int appointmentID);
     bool cancelAppointment(int appointmentID);
-    bool completeAppointment(int appointmentID);
+    bool completeAppointment(int appointmentID, const string& verdict);
+
+    vector<Appointment> getAssignedAppointmentsForDoctor(int doctorID) const;
+    bool hasAssignedAppointments(int doctorID) const;
 
     void displayAppointments(); 
 };
