@@ -1,13 +1,17 @@
 #pragma once
 #include "Common.h"
 #include "../Models/Department.h"
+#include "../Structures/Graph.h"
 
 class FileManager;
 
 class DepartmentManager
 {
 	vector<Department> departments;
+	Graph departmentGraph;
 	friend class FileManager;
+
+	void rebuildDepartmentGraph();
 
 public:
 	// Department Management Functions
@@ -33,4 +37,11 @@ public:
 	// Display functions
 	void displayDepartments();
 	void displayDepartmentDoctors(int departmentID);
+
+	// Department Graph Operations
+	bool addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID);
+	bool removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID);
+	void displayDepartmentGraph() const;
+	vector<int> getDepartmentBFS(int startDepartmentID) const;
+	vector<int> getDepartmentDFS(int startDepartmentID) const;
 };

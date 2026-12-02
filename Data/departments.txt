@@ -1,5 +1,5 @@
 MEDIASSIST_DEPARTMENTS_V1
-DepartmentCount 4
+DepartmentCount 6
 
 DepartmentID 1
 Name "Cardiology"
@@ -28,3 +28,15 @@ Description "Treatment of bones, joints, and muscles."
 Location "Building D, Floor 2"
 DoctorCount 1
 DoctorID 4
+
+DepartmentID 5
+Name "Emergency"
+Description "Emergency and trauma care."
+Location "Building E, Floor 1"
+DoctorCount 0
+
+DepartmentID 6
+Name "General Medicine"
+Description "Primary and general medical care."
+Location "Building F, Floor 1"
+DoctorCount 0

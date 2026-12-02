@@ -1,5 +1,6 @@
 #include "HospitalSystem.h"
 #include "../Storage/FileManager.h"
+#include <fstream>
 // ---------------- PATIENT OPERATIONS ----------------
 
 int HospitalSystem::registerPatient(string name, int age, string gender, string phone, string address, double height, double weight)
@@ -139,6 +140,7 @@ bool HospitalSystem::removeDepartment(int departmentID)
         return false;
     }
 
+    FileManager::saveDepartmentConnections(departmentManager);
     return true;
 }
 
@@ -193,6 +195,34 @@ void HospitalSystem::displayAllDepartments() {
 
 void HospitalSystem::displayDepartmentDoctors(int departmentID) {
     departmentManager.displayDepartmentDoctors(departmentID);
+}
+
+bool HospitalSystem::addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID) {
+    if (!departmentManager.addDepartmentConnection(sourceDepartmentID, destinationDepartmentID)) {
+        return false;
+    }
+
+    return FileManager::saveDepartmentConnections(departmentManager);
+}
+
+bool HospitalSystem::removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID) {
+    if (!departmentManager.removeDepartmentConnection(sourceDepartmentID, destinationDepartmentID)) {
+        return false;
+    }
+
+    return FileManager::saveDepartmentConnections(departmentManager);
+}
+
+void HospitalSystem::displayDepartmentGraph() const {
+    departmentManager.displayDepartmentGraph();
+}
+
+vector<int> HospitalSystem::getDepartmentBFS(int startDepartmentID) const {
+    return departmentManager.getDepartmentBFS(startDepartmentID);
+}
+
+vector<int> HospitalSystem::getDepartmentDFS(int startDepartmentID) const {
+    return departmentManager.getDepartmentDFS(startDepartmentID);
 }
 
 // ---------------- DOCTOR OPERATIONS ----------------
@@ -356,14 +386,23 @@ bool HospitalSystem::cancelAppointment(int appointmentID)
         return false;
     }
 
-    // Remove the appointment from its waiting list if it is waiting
+    // Cancel first, then remove from waiting list; revert status if removal fails
     if (currentStatus == "Waiting")
     {
-        if (!triageManager.removeAppointment(appointment->getDepartmentID(), appointmentID))
+        int departmentID = appointment->getDepartmentID();
+
+        if (!appointmentManager.cancelAppointment(appointmentID))
         {
             return false;
         }
-        return appointmentManager.cancelAppointment(appointmentID);
+
+        if (!triageManager.removeAppointment(departmentID, appointmentID))
+        {
+            appointmentManager.revertCancellationToWaiting(appointmentID);
+            return false;
+        }
+
+        return true;
     }
 
     // Release the assigned doctor when cancelling an Assigned appointment
@@ -991,5 +1030,79 @@ bool HospitalSystem::saveHospitalData()
 
 bool HospitalSystem::loadHospitalData()
 {
-    return FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager);
+    ifstream connectionsCheck("Data/department_connections.txt");
+    bool connectionsFileExists = connectionsCheck.is_open();
+    connectionsCheck.close();
+
+    if (!FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager))
+    {
+        return false;
+    }
+
+    // Ensure all six base departments exist without duplicating or altering IDs 1-4
+    bool departmentsAdded = false;
+    if (!departmentManager.departmentExists(1))
+    {
+        createDepartment("Cardiology", "Heart-related treatments and procedures.", "Building A, Floor 2");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(2))
+    {
+        createDepartment("Respiratory", "Treatment of lung and breathing disorders.", "Building B, Floor 1");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(3))
+    {
+        createDepartment("Gastroenterology", "Treatment of digestive system disorders.", "Building C, Floor 1");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(4))
+    {
+        createDepartment("Orthopedics", "Treatment of bones, joints, and muscles.", "Building D, Floor 2");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(5))
+    {
+        createDepartment("Emergency", "Emergency and trauma care.", "Building E, Floor 1");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(6))
+    {
+        createDepartment("General Medicine", "Primary and general medical care.", "Building F, Floor 1");
+        departmentsAdded = true;
+    }
+
+    if (departmentsAdded)
+    {
+        FileManager::saveDepartments(departmentManager);
+        FileManager::saveTriage(triageManager);
+    }
+
+    // Seed the 12 default directed connections only when the connections file does not exist
+    if (!connectionsFileExists)
+    {
+        const pair<int, int> defaultConnections[] = {
+            { 1, 2 },
+            { 1, 5 },
+            { 2, 3 },
+            { 2, 6 },
+            { 3, 4 },
+            { 3, 1 },
+            { 4, 5 },
+            { 4, 6 },
+            { 5, 1 },
+            { 5, 6 },
+            { 6, 2 },
+            { 6, 4 }
+        };
+
+        for (size_t i = 0; i < 12; i++)
+        {
+            departmentManager.addDepartmentConnection(defaultConnections[i].first, defaultConnections[i].second);
+        }
+
+        FileManager::saveDepartmentConnections(departmentManager);
+    }
+
+    return true;
 }

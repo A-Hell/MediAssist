@@ -1,0 +1,26 @@
+MEDIASSIST_DEPARTMENT_CONNECTIONS_V1
+ConnectionCount 12
+
+Connection 1 2
+
+Connection 1 5
+
+Connection 2 3
+
+Connection 2 6
+
+Connection 3 4
+
+Connection 3 1
+
+Connection 4 5
+
+Connection 4 6
+
+Connection 5 1
+
+Connection 5 6
+
+Connection 6 2
+
+Connection 6 4

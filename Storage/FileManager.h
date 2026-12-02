@@ -14,6 +14,8 @@ public:
     // Department file handling
     static bool saveDepartments(const DepartmentManager& departmentManager, const string& filename = "Data/departments.txt");
     static bool loadDepartments(DepartmentManager& departmentManager, const string& filename = "Data/departments.txt");
+    static bool saveDepartmentConnections(const DepartmentManager& departmentManager, const string& filename = "Data/department_connections.txt");
+    static bool loadDepartmentConnections(DepartmentManager& departmentManager, const string& filename = "Data/department_connections.txt");
 
     // Doctor file handling
     static bool saveDoctors(const DoctorManager& doctorManager, const string& filename = "Data/doctors.txt");
