@@ -27,6 +27,8 @@ public:
     bool removeSymptomFromAppointment(int appointmentID, Symptom symptom);
 
     bool setAppointmentWaiting(int appointmentID);
+    bool assignDoctor(int appointmentID, int doctorID);
+    bool revertAssignmentToWaiting(int appointmentID);
     bool cancelAppointment(int appointmentID);
     bool completeAppointment(int appointmentID);
 

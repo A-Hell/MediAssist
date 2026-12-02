@@ -1,0 +1,19 @@
+MEDIASSIST_TRIAGE_V1
+DepartmentCount 4
+ArrivalCounter 0
+
+DepartmentID 4
+RoutineCount 0
+UrgentCount 0
+
+DepartmentID 3
+RoutineCount 0
+UrgentCount 0
+
+DepartmentID 2
+RoutineCount 0
+UrgentCount 0
+
+DepartmentID 1
+RoutineCount 0
+UrgentCount 0

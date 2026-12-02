@@ -918,6 +918,7 @@ void CLI::handleDepartmentMenu()
 			if (selectedDepartmentID == -1) {
 				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
 			}
+			// Clear selection if the active department was removed
 			if (selectedDepartmentID != -1 && removeDepartment(selectedDepartmentID)) {
 				selectedDepartmentID = -1;
 			}
@@ -1218,6 +1219,14 @@ void CLI::handleWaitingListMenu()
 				displayNextEligibleAppointment(selectedDepartmentID);
 			}
 			break;
+		case 5:
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department for Waiting List:", "Waiting List Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				processNextPatientForDepartment(selectedDepartmentID);
+			}
+			break;
 		case 99:
 			return;
 		case 0:
@@ -1239,6 +1248,7 @@ void CLI::showWaitingListMenu(int selectedDepartmentID)
 	cout << "2: View Routine Waiting List" << endl;
 	cout << "3: View Urgent Waiting List" << endl;
 	cout << "4: View Next Eligible Appointment" << endl;
+	cout << "5: Process / Assign Next Patient" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -1255,6 +1265,7 @@ void CLI::printSelectedDepartmentStatus(int selectedDepartmentID)
 	}
 }
 
+// Prompts the operator to pick a valid department from the registered list
 int CLI::selectDepartment(const string& title, const string& returnMenuName)
 {
 	clearScreen();
@@ -1396,6 +1407,47 @@ void CLI::displayNextEligibleAppointment(int departmentID)
 		cout << BOLD + "Queue Type: " + RESET << (isUrgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET)) << endl;
 		printWaitingAppointmentEntry(nextInfo, true);
 		cout << GRAY + ITALIC + "(Peeked only: appointment remains in the waiting list.)" + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Waiting List Menu...");
+}
+
+// Assigns the next waiting patient in the department to an available doctor
+void CLI::processNextPatientForDepartment(int departmentID)
+{
+	clearScreen();
+	DoctorAssignmentResult result;
+	bool assigned = hospital.assignNextPatient(departmentID, result);
+
+	Department* dept = hospital.findDepartment(departmentID);
+	string deptName = (dept != nullptr) ? dept->getName() : result.departmentName;
+
+	cout << BOLD + UNDERLINE + "Process / Assign Next Patient - " << deptName << " (ID: " << departmentID << ")" + RESET << endl;
+
+	if (assigned) {
+		cout << BOLD + "Assignment Result: " + RESET << GREEN + BOLD + result.message + RESET << endl;
+		cout << BOLD + "Patient: " + RESET << result.patientName << " (ID: " << result.patientID << ")" << endl;
+		cout << BOLD + "Appointment ID: " + RESET << result.appointmentID << endl;
+		cout << BOLD + "Department: " + RESET << result.departmentName << " (ID: " << result.departmentID << ")" << endl;
+		cout << BOLD + "Triage Category: " + RESET
+			<< (result.priority == Priority::Urgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET))
+			<< " (Score: " << result.triageScore << ")" << endl;
+		cout << BOLD + "Assigned Doctor: " + RESET << result.doctorName << " (ID: " << result.doctorID << ")" << endl;
+	}
+	else if (result.status == AssignmentStatus::NoAvailableDoctor) {
+		cout << BOLD + "Assignment Result: " + RESET << YELLOW + BOLD + result.message + RESET << endl;
+		cout << BOLD + "Patient: " + RESET << result.patientName << " (ID: " << result.patientID << ")" << endl;
+		cout << BOLD + "Appointment ID: " + RESET << result.appointmentID << endl;
+		cout << BOLD + "Department: " + RESET << result.departmentName << " (ID: " << result.departmentID << ")" << endl;
+		cout << BOLD + "Triage Category: " + RESET
+			<< (result.priority == Priority::Urgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET))
+			<< " (Score: " << result.triageScore << ")" << endl;
+	}
+	else if (result.status == AssignmentStatus::EmptyWaitingList) {
+		cout << YELLOW << result.message << RESET << endl;
+	}
+	else {
+		cout << RED + BOLD + "Assignment Failed: " << result.message + RESET << endl;
 	}
 
 	createPause("\nPress Enter to return to the Waiting List Menu...");

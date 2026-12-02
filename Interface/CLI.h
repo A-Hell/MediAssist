@@ -60,6 +60,7 @@ private:
 	void displayDepartmentRoutineWaitingList(int departmentID);
 	void displayDepartmentUrgentWaitingList(int departmentID);
 	void displayNextEligibleAppointment(int departmentID);
+	void processNextPatientForDepartment(int departmentID);
 	void printWaitingAppointmentEntry(const WaitingAppointmentInfo& entry, bool showScore) const;
 
 	// ---------- Utility Functions ----------

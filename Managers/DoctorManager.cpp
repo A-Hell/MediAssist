@@ -40,6 +40,37 @@ Doctor* DoctorManager::searchDoctor(int doctorId)
 	return nullptr;
 }
 
+// Returns the first available doctor belonging to the given department
+Doctor* DoctorManager::findAvailableDoctor(int departmentId)
+{
+	if (departmentId <= 0)
+		return nullptr;
+
+	size_t size = doctors.size();
+	for (size_t i = 0; i < size; ++i)
+	{
+		if (doctors[i].getDepartmentId() == departmentId && doctors[i].isAvailable())
+			return &doctors[i];
+	}
+	return nullptr;
+}
+
+// Returns all available doctors in the given department in stored order
+vector<Doctor*> DoctorManager::getAvailableDoctorsByDepartment(int departmentId)
+{
+	vector<Doctor*> available;
+	if (departmentId <= 0)
+		return available;
+
+	size_t size = doctors.size();
+	for (size_t i = 0; i < size; ++i)
+	{
+		if (doctors[i].getDepartmentId() == departmentId && doctors[i].isAvailable())
+			available.push_back(&doctors[i]);
+	}
+	return available;
+}
+
 
 // Update Functions for Doctor Attributes
 

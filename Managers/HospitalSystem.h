@@ -26,6 +26,38 @@ struct WaitingAppointmentInfo
     bool patientFound = false;
 };
 
+enum class AssignmentStatus
+{
+    Success,
+    InvalidDepartment,
+    EmptyWaitingList,
+    AppointmentNotFound,
+    PatientNotFound,
+    AlreadyAssigned,
+    InvalidAppointmentStatus,
+    NoAvailableDoctor,
+    Failed
+};
+
+struct DoctorAssignmentResult
+{
+    bool success = false;
+    AssignmentStatus status = AssignmentStatus::Failed;
+    string message = "";
+
+    int appointmentID = -1;
+    int patientID = -1;
+    string patientName = "Unknown";
+    int departmentID = -1;
+    string departmentName = "Unknown";
+    int triageScore = 0;
+    int arrivalOrder = 0;
+    Priority priority = Priority::Routine;
+
+    int doctorID = -1;
+    string doctorName = "Unassigned";
+};
+
 class HospitalSystem
 {
 private:
@@ -157,6 +189,7 @@ public:
     bool getUrgentWaitingList(int departmentID, vector<WaitingAppointmentInfo>& outList);
     bool peekNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting);
     bool extractNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting);
+    bool assignNextPatient(int departmentID, DoctorAssignmentResult& result);
 
 
     WaitingAppointmentInfo buildWaitingAppointmentInfo(const TriageEntry& entry, int departmentID, const string& departmentName);

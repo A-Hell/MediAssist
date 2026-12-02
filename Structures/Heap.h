@@ -187,6 +187,7 @@ public:
 		if (size == 0)
 			return entries;
 
+		// Sort a temporary copy so the underlying heap and arrivalCounter stay intact
 		vector<Node> copy(size);
 		for (int i = 0; i < size; ++i)
 			copy[i] = heap[i];

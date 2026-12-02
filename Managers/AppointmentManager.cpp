@@ -167,6 +167,39 @@ bool AppointmentManager::setAppointmentWaiting(int appointmentID)
 	}
 }
 
+// Assigns a doctor only while the appointment is waiting and unassigned
+bool AppointmentManager::assignDoctor(int appointmentID, int doctorID)
+{
+	if (appointmentID <= 0 || doctorID <= 0)
+		return false;
+
+	Appointment* appointment = appointmentTree.search(appointmentID);
+	if (!appointment)
+		return false;
+
+	if (appointment->hasAssignedDoctor() || appointment->status != "Waiting")
+		return false;
+
+	appointment->doctorID = doctorID;
+	appointment->status = "Assigned";
+	return true;
+}
+
+// Restores Waiting status if a downstream assignment step fails
+bool AppointmentManager::revertAssignmentToWaiting(int appointmentID)
+{
+	if (appointmentID <= 0)
+		return false;
+
+	Appointment* appointment = appointmentTree.search(appointmentID);
+	if (!appointment || appointment->status != "Assigned")
+		return false;
+
+	appointment->doctorID = -1;
+	appointment->status = "Waiting";
+	return true;
+}
+
 bool AppointmentManager::cancelAppointment(int appointmentID)
 {
 	Appointment* appointment = appointmentTree.search(appointmentID);

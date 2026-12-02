@@ -306,6 +306,7 @@ void HospitalSystem::displayAllAppointments() {
 
 // ---------------- TRIAGE OPERATIONS ----------------
 
+// Enriches a triage entry with appointment and patient details when available
 WaitingAppointmentInfo HospitalSystem::buildWaitingAppointmentInfo(const TriageEntry& entry, int departmentID, const string& departmentName)
 {
     WaitingAppointmentInfo info;
@@ -347,6 +348,7 @@ WaitingAppointmentInfo HospitalSystem::buildWaitingAppointmentInfo(const TriageE
     return info;
 }
 
+// Retrieves a department waiting list for the requested priority without modifying it
 bool HospitalSystem::getWaitingListByPriority(int departmentID, Priority priority, vector<WaitingAppointmentInfo>& outList)
 {
     outList.clear();
@@ -376,6 +378,7 @@ bool HospitalSystem::getWaitingListByPriority(int departmentID, Priority priorit
     return true;
 }
 
+// Peeks or extracts the next eligible appointment (urgent first, then routine)
 bool HospitalSystem::retrieveNextWaitingAppointment(int departmentID, bool removeEntry, WaitingAppointmentInfo& outInfo, bool& hasWaiting)
 {
     hasWaiting = false;
@@ -420,6 +423,140 @@ bool HospitalSystem::peekNextWaitingAppointment(int departmentID, WaitingAppoint
 bool HospitalSystem::extractNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting)
 {
     return retrieveNextWaitingAppointment(departmentID, true, outInfo, hasWaiting);
+}
+
+bool HospitalSystem::assignNextPatient(int departmentID, DoctorAssignmentResult& result)
+{
+    result = DoctorAssignmentResult();
+
+    Department* department = departmentManager.searchDepartment(departmentID);
+    if (department == nullptr || !triageManager.departmentExists(departmentID))
+    {
+        result.status = AssignmentStatus::InvalidDepartment;
+        result.message = "Department not found.";
+        return false;
+    }
+
+    result.departmentID = departmentID;
+    result.departmentName = department->getName();
+
+    // Peek without removing so validation or unavailability leaves the waiting list untouched.
+    TriageEntry nextEntry;
+    if (!triageManager.peekNextAppointment(departmentID, nextEntry))
+    {
+        result.status = AssignmentStatus::EmptyWaitingList;
+        result.message = "No patients are currently waiting in this department.";
+        return false;
+    }
+
+    result.appointmentID = nextEntry.appointmentID;
+    result.triageScore = nextEntry.triageScore;
+    result.arrivalOrder = nextEntry.arrivalOrder;
+    result.priority = nextEntry.priority;
+
+    // Validate appointment state before touching doctors or waiting lists
+    Appointment* appointment = appointmentManager.searchAppointment(nextEntry.appointmentID);
+    if (appointment == nullptr)
+    {
+        result.status = AssignmentStatus::AppointmentNotFound;
+        result.message = "Appointment record not found. Waiting list unchanged.";
+        return false;
+    }
+
+    if (appointment->getDepartmentID() != departmentID)
+    {
+        result.status = AssignmentStatus::Failed;
+        result.message = "Appointment department mismatch. Waiting list unchanged.";
+        return false;
+    }
+
+    if (appointment->hasAssignedDoctor() || appointment->getStatus() == "Assigned")
+    {
+        result.status = AssignmentStatus::AlreadyAssigned;
+        result.message = "Appointment is already assigned to a doctor.";
+        return false;
+    }
+
+    if (appointment->getStatus() != "Waiting")
+    {
+        result.status = AssignmentStatus::InvalidAppointmentStatus;
+        result.message = "Appointment is not in Waiting status.";
+        return false;
+    }
+
+    result.patientID = appointment->getPatientID();
+    Patient* patient = patientManager.searchPatient(result.patientID);
+    if (patient == nullptr)
+    {
+        result.status = AssignmentStatus::PatientNotFound;
+        result.message = "Patient record not found. Appointment remains in the waiting list.";
+        return false;
+    }
+    result.patientName = patient->getName();
+
+    // Select the first available doctor belonging to this department.
+    vector<Doctor*> candidates = doctorManager.getAvailableDoctorsByDepartment(departmentID);
+    Doctor* selectedDoctor = nullptr;
+    for (size_t i = 0; i < candidates.size(); ++i)
+    {
+        Doctor* candidate = candidates[i];
+        if (candidate != nullptr &&
+            candidate->getDepartmentId() == departmentID &&
+            candidate->isAvailable() &&
+            departmentManager.isDoctorFromDepartment(departmentID, candidate->getDoctorId()))
+        {
+            selectedDoctor = candidate;
+            break;
+        }
+    }
+
+    if (selectedDoctor == nullptr)
+    {
+        result.status = AssignmentStatus::NoAvailableDoctor;
+        result.message = "No available doctor in this department. Appointment remains in the waiting list.";
+        return false;
+    }
+
+    // Mark doctor busy, assign appointment, then pop from waiting list with rollback on failure
+    int doctorID = selectedDoctor->getDoctorId();
+    string doctorName = selectedDoctor->getName();
+
+    if (!doctorManager.updateDoctorAvailability(doctorID, false))
+    {
+        result.status = AssignmentStatus::Failed;
+        result.message = "Failed to update doctor availability. Waiting list unchanged.";
+        return false;
+    }
+
+    if (!appointmentManager.assignDoctor(nextEntry.appointmentID, doctorID))
+    {
+        doctorManager.updateDoctorAvailability(doctorID, true);
+        result.status = AssignmentStatus::Failed;
+        result.message = "Failed to assign doctor to appointment. Changes rolled back.";
+        return false;
+    }
+
+    TriageEntry extracted;
+    if (!triageManager.extractNextAppointment(departmentID, extracted) ||
+        extracted.appointmentID != nextEntry.appointmentID)
+    {
+        appointmentManager.revertAssignmentToWaiting(nextEntry.appointmentID);
+        doctorManager.updateDoctorAvailability(doctorID, true);
+        if (extracted.appointmentID > 0 && extracted.appointmentID != nextEntry.appointmentID)
+        {
+            triageManager.insertAppointment(departmentID, extracted.appointmentID, extracted.triageScore);
+        }
+        result.status = AssignmentStatus::Failed;
+        result.message = "Failed to remove appointment from waiting list. Changes rolled back.";
+        return false;
+    }
+
+    result.success = true;
+    result.status = AssignmentStatus::Success;
+    result.doctorID = doctorID;
+    result.doctorName = doctorName;
+    result.message = "Patient assigned to doctor successfully.";
+    return true;
 }
 
 // Display the waiting lists of a department
