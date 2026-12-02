@@ -58,6 +58,13 @@ private:
 	void addDoctorToDepartment(int departmentID);
 	void removeDoctorFromDepartment(int departmentID);
 
+	// ---------- Department Graph CLI Functions ----------
+	void addDepartmentConnection();
+	void removeDepartmentConnection();
+	void displayDepartmentGraph();
+	void displayDepartmentBFS();
+	void displayDepartmentDFS();
+
 	// ---------- Waiting List Menu Functions ----------
 	void handleWaitingListMenu();
 	void showWaitingListMenu(int selectedDepartmentID);

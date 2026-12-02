@@ -60,6 +60,7 @@ bool FileManager::loadDepartments(DepartmentManager& departmentManager, const st
         {
             vector<Department> emptyDepartments;
             departmentManager.departments.swap(emptyDepartments);
+            departmentManager.rebuildDepartmentGraph();
             return true;
         }
 
@@ -170,6 +171,7 @@ bool FileManager::loadDepartments(DepartmentManager& departmentManager, const st
     }
 
     departmentManager.departments.swap(loadedDepartments);
+    departmentManager.rebuildDepartmentGraph();
 
     Department::counter = oldCounter;
 
@@ -1441,6 +1443,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
     swap(patientManager.patientTable.size, tempPatients.patientTable.size);
 
     departmentManager.departments.swap(tempDepartments.departments);
+    departmentManager.rebuildDepartmentGraph();
     doctorManager.doctors.swap(tempDoctors.doctors);
 
     swap(appointmentManager.appointmentTree.root, tempAppointments.appointmentTree.root);
