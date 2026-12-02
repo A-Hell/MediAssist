@@ -86,6 +86,10 @@ public:
     bool removeSymptom(Symptom symptom)
     {
 		size_t size = symptoms.size();
+        // Keep at least one symptom on the appointment
+        if (size <= 1)
+            return false;
+
         for (size_t i = 0; i < size; ++i)
         {
             if (symptoms[i] == symptom)

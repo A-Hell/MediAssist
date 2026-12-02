@@ -53,6 +53,12 @@ bool AppointmentManager::updateAppointmentDate(int appointmentID, const string& 
 
 	if (appointment)
 	{
+		if (appointment->status != "Scheduled")
+		{
+			cout << RED << "Error: Only Scheduled appointments can update their date." << RESET << endl;
+			return false;
+		}
+
 		// Update and reinsert appointment in the BST
 		Appointment updatedAppointment = *appointment;
 		appointmentTree.remove(appointmentID, appointment->getAppointmentDate(), appointment->getAppointmentTime());
@@ -80,6 +86,12 @@ bool AppointmentManager::updateAppointmentTime(int appointmentID, const string& 
 
 	if (appointment)
 	{
+		if (appointment->status != "Scheduled")
+		{
+			cout << RED << "Error: Only Scheduled appointments can update their time." << RESET << endl;
+			return false;
+		}
+
 		// Update and reinsert appointment in the BST
 		Appointment updatedAppointment = *appointment;
 		appointmentTree.remove(appointmentID, appointment->getAppointmentDate(), appointment->getAppointmentTime());
@@ -95,27 +107,17 @@ bool AppointmentManager::updateAppointmentTime(int appointmentID, const string& 
 	}
 }
 
-bool AppointmentManager::updateAppointmentDepartment(int appointmentID, int newDepartmentID)
-{
-	Appointment* appointment = appointmentTree.search(appointmentID);
-
-	if (appointment)
-	{
-		appointment->departmentID = newDepartmentID;
-		return true;
-	}
-	else
-	{
-		cout << RED << "Error: Appointment with ID " << appointmentID << " not found." << RESET << endl;
-		return false;
-	}
-}
-
-bool AppointmentManager::addSymtomToAppointment(int appointmentID, Symptom symptom)
+bool AppointmentManager::addSymptomToAppointment(int appointmentID, Symptom symptom)
 {
 	Appointment* appointment = appointmentTree.search(appointmentID);
 	if (appointment)
 	{
+		if (appointment->status != "Scheduled")
+		{
+			cout << RED << "Error: Symptoms can only be modified for Scheduled appointments." << RESET << endl;
+			return false;
+		}
+
 		if (appointment->addSymptom(symptom))
 			return true;
 		else
@@ -136,6 +138,18 @@ bool AppointmentManager::removeSymptomFromAppointment(int appointmentID, Symptom
 	Appointment* appointment = appointmentTree.search(appointmentID);
 	if (appointment)
 	{
+		if (appointment->status != "Scheduled")
+		{
+			cout << RED << "Error: Symptoms can only be modified for Scheduled appointments." << RESET << endl;
+			return false;
+		}
+
+		if (appointment->getSymptoms().size() <= 1)
+		{
+			cout << RED << "Error: At least one symptom is required. Cannot remove the last remaining symptom." << RESET << endl;
+			return false;
+		}
+
 		if (appointment->removeSymptom(symptom))
 			return true;
 		else

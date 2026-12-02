@@ -228,6 +228,20 @@ void HospitalSystem::displayDoctorsByDepartment(int departmentID) {
 // ---------------- APPOINTMENT OPERATIONS ----------------
 
 int HospitalSystem::createAppointment(int patientID, int departmentID, const vector<Symptom>& symptoms, const string& date, const string& time) {
+    if (patientManager.searchPatient(patientID) == nullptr) {
+        return -1;
+    }
+
+    Department* department = departmentManager.searchDepartment(departmentID);
+    if (department == nullptr) {
+        return -1;
+    }
+
+    // Validate selected symptoms against the target department before creating
+    if (!areSymptomsValid(department->getName(), symptoms)) {
+        return -1;
+    }
+
     return appointmentManager.createAppointment(patientID, departmentID, symptoms, date, time);
 }
 
@@ -567,10 +581,34 @@ bool HospitalSystem::setAppointmentWaiting(int appointmentID)
 
 
 bool HospitalSystem::addSymptomToAppointment(int appointmentID, Symptom symptom) {
-    return appointmentManager.addSymtomToAppointment(appointmentID, symptom);
+    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+    if (appointment == nullptr || appointment->getStatus() != "Scheduled") {
+        return false;
+    }
+
+    Department* department = departmentManager.searchDepartment(appointment->getDepartmentID());
+    if (department == nullptr || !areSymptomsValid(department->getName(), { symptom })) {
+        return false;
+    }
+
+    return appointmentManager.addSymptomToAppointment(appointmentID, symptom);
 }
 
 bool HospitalSystem::removeSymptomFromAppointment(int appointmentID, Symptom symptom) {
+    Appointment* appointment = appointmentManager.searchAppointment(appointmentID);
+    if (appointment == nullptr || appointment->getStatus() != "Scheduled") {
+        return false;
+    }
+
+    if (departmentManager.searchDepartment(appointment->getDepartmentID()) == nullptr) {
+        return false;
+    }
+
+    if (appointment->getSymptoms().size() <= 1) {
+        cout << RED << "Error: At least one symptom is required. Cannot remove the last remaining symptom." << RESET << endl;
+        return false;
+    }
+
     return appointmentManager.removeSymptomFromAppointment(appointmentID, symptom);
 }
 

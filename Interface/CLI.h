@@ -31,6 +31,7 @@ private:
 	void registerAppointment();
 	void displayAppointmentDetails();
 	void handleAppointmentUpdation();
+	void handleAppointmentSymptomUpdation(int appointmentID);
 	void cancelAppointment();
 
     // ---------- Doctor Menu Functions ----------

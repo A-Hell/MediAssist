@@ -393,48 +393,84 @@ void CLI::showAppointmentMenu()
 void CLI::registerAppointment()
 {
 	clearScreen();
-	int patientID, departmentChoice, departmentID;
+	int patientID = -1, departmentID = -1;
 	string date, time, departmentName;
-	vector<Symptom> symptoms, availiable;
+	vector<Symptom> symptoms, available;
 	vector<pair<int, string>> departments = hospital.getAllDepartmentsIdName();
 
 	cout << BOLD + UNDERLINE + "Register New Appointment:" + RESET << endl;
 
-	cout << BOLD + GREEN + "Enter Patient ID: " + RESET + GRAY + ITALIC;
-	cin >> patientID;
-
-	cout << RESET << BOLD + GREEN + "Enter Appointment Date (YYYY-MM-DD): " + RESET + GRAY + ITALIC;
-	clearInputBuffer();
-	getline(cin, date);
-
-	cout << RESET << BOLD + GREEN + "Enter Appointment Time (HH:MM): " + RESET + GRAY + ITALIC;
-	getline(cin, time);
-	cout << RESET;
-
-	// Display available departments
-	cout << RESET << BOLD + GREEN + "Available Departments:" + RESET << endl;
-	size_t count = departments.size();
-	for (size_t i = 0; i < count; ++i) {
-		cout << i+1 << ": " << departments[i].second << endl;
+	if (departments.empty()) {
+		cout << RED + BOLD + "No departments registered. Cannot create appointment." + RESET << endl;
+		createPause("\nPress Enter to return to the Appointment Menu...");
+		return;
 	}
 
-	cout << RESET << BOLD + GREEN + "Choose a Department: " + RESET + GRAY + ITALIC;
-	cin >> departmentChoice;
-	departmentName = departments[departmentChoice - 1].second;
-	departmentID = departments[departmentChoice - 1].first;
+	// Validate each field immediately before moving to the next
+	while (true) {
+		cout << BOLD + GREEN + "Enter Patient ID: " + RESET + GRAY + ITALIC;
+		cin >> patientID;
+		cout << RESET;
 
-	// Symptom selection 
-	availiable = hospital.getAvailableSymptoms(departmentName);
+		if (cin.fail()) {
+			if (cin.eof()) return;
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << RED + BOLD + "Invalid Patient ID. Please enter a numeric ID." + RESET << endl;
+			continue;
+		}
+
+		if (!hospital.patientExists(patientID)) {
+			cout << RED + BOLD + "Patient with ID " << patientID << " not found. Please try again." + RESET << endl;
+			continue;
+		}
+		break;
+	}
+
+	cout << RESET << BOLD + GREEN + "Available Departments:" + RESET << endl;
+	for (size_t i = 0; i < departments.size(); ++i) {
+		cout << "ID " << departments[i].first << ": " << departments[i].second << endl;
+	}
+
+	while (true) {
+		cout << RESET << BOLD + GREEN + "Enter Department ID: " + RESET + GRAY + ITALIC;
+		cin >> departmentID;
+		cout << RESET;
+
+		if (cin.fail()) {
+			if (cin.eof()) return;
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << RED + BOLD + "Invalid Department ID. Please enter a numeric ID." + RESET << endl;
+			continue;
+		}
+
+		Department* dept = hospital.findDepartment(departmentID);
+		if (dept == nullptr) {
+			cout << RED + BOLD + "Department with ID " << departmentID << " not found. Please try again." + RESET << endl;
+			continue;
+		}
+
+		departmentName = dept->getName();
+		available = hospital.getAvailableSymptoms(departmentName);
+		if (available.empty()) {
+			cout << RED + BOLD + "Department '" << departmentName << "' has no available symptoms configured. Please choose another department." + RESET << endl;
+			continue;
+		}
+		break;
+	}
+
+	// Symptom selection
 	do
 	{
 		clearScreen();
 		cout << BOLD + UNDERLINE + "Register New Appointment:" + RESET << endl;
 
-		size_t symptomCount = availiable.size();
+		size_t symptomCount = available.size();
 		size_t chosenCount = symptoms.size();
 		cout << RESET << BOLD + GREEN + "Available Symptoms for " + departmentName + ":" + RESET << endl;
 		for (size_t i = 0; i < symptomCount; ++i) {
-			cout << i+1 << ": " << hospital.symptomToString(availiable[i]) << endl;
+			cout << i + 1 << ": " << hospital.symptomToString(available[i]) << endl;
 		}
 		// Display Chosen Symptoms
 		cout << RESET << BOLD + GREEN + "Chosen Symptoms (Enter Negative Index To remove):" + RESET << endl;
@@ -442,40 +478,88 @@ void CLI::registerAppointment()
 			cout << GRAY + ITALIC + "None" << RESET << endl;
 		}
 		for (size_t i = 0; i < chosenCount; ++i) {
-			cout << RED << -1 * int(i+1) << RESET + ": " << hospital.symptomToString(symptoms[i]) << endl;
+			cout << RED << -1 * int(i + 1) << RESET + ": " << hospital.symptomToString(symptoms[i]) << endl;
 		}
 
 		int symptomChoice;
 		cout << RESET << BOLD + GREEN + "Choose a Symptom (or 0 to finish): " + RESET + GRAY + ITALIC;
 		cin >> symptomChoice;
+		cout << RESET;
+
+		if (cin.fail()) {
+			if (cin.eof()) return;
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << RED + BOLD + "Invalid input. Please enter a symptom number." + RESET << endl;
+			cout << "\nPress Enter to continue...";
+			cin.get();
+			continue;
+		}
+
 		if (symptomChoice == 0) {
+			if (symptoms.empty()) {
+				cout << RED + BOLD + "At least one symptom is required. Please select a symptom before finishing." + RESET << endl;
+				createPause("\nPress Enter to continue...");
+				continue;
+			}
 			break;
 		}
-		else if (symptomChoice > 0 && symptomChoice <= symptomCount ) {
-			symptoms.push_back(availiable[symptomChoice - 1]);
-			cout << DYELLOW + BOLD + "Symptom added." << RESET << endl;
+		else if (symptomChoice > 0 && static_cast<size_t>(symptomChoice) <= symptomCount) {
+			Symptom chosen = available[symptomChoice - 1];
+			bool isDuplicate = false;
+			for (size_t i = 0; i < symptoms.size(); ++i) {
+				if (symptoms[i] == chosen) {
+					isDuplicate = true;
+					break;
+				}
+			}
 
-			// Remove the selected symptom from the available list to prevent duplicates
-			availiable.erase(availiable.begin() + symptomChoice - 1);
+			if (isDuplicate) {
+				cout << RED + BOLD + "Duplicate symptom. '" << hospital.symptomToString(chosen) << "' is already selected." + RESET << endl;
+				createPause("\nPress Enter to continue...");
+			}
+			else {
+				symptoms.push_back(chosen);
+				cout << DYELLOW + BOLD + "Symptom added." << RESET << endl;
+			}
 		}
-		else if (symptomChoice < 0 && -1 * symptomChoice <= chosenCount) {
+		else if (symptomChoice < 0 && static_cast<size_t>(-1 * symptomChoice) <= chosenCount) {
 			int indexToRemove = -1 * symptomChoice - 1;
-
-			// Store removed symptom back in availiable list
-			availiable.push_back(symptoms[indexToRemove]);
-
-			// Remove from chosen list
 			symptoms.erase(symptoms.begin() + indexToRemove);
 			cout << DYELLOW + BOLD + "Symptom removed." << RESET << endl;
 		}
 		else {
-			cout << RED + BOLD + "Invalid choice. Please try again." << RESET << endl;
+			cout << RED + BOLD + "Invalid symptom selection. Please try again." + RESET << endl;
 			createPause("\nPress Enter to continue...");
 		}
 	} while (true);
 
+	clearInputBuffer();
+	while (true) {
+		cout << RESET << BOLD + GREEN + "Enter Appointment Date (YYYY-MM-DD): " + RESET + GRAY + ITALIC;
+		if (!getline(cin, date)) return;
+		cout << RESET;
 
-	int ID = hospital.createAppointment(patientID, departmentID, symptoms , date, time);
+		if (!isValidDate(date)) {
+			cout << RED + BOLD + "Invalid date. Please use YYYY-MM-DD with a valid calendar date." + RESET << endl;
+			continue;
+		}
+		break;
+	}
+
+	while (true) {
+		cout << RESET << BOLD + GREEN + "Enter Appointment Time (HH:MM): " + RESET + GRAY + ITALIC;
+		if (!getline(cin, time)) return;
+		cout << RESET;
+
+		if (!isValidTime(time)) {
+			cout << RED + BOLD + "Invalid time. Please use HH:MM (00:00 - 23:59)." + RESET << endl;
+			continue;
+		}
+		break;
+	}
+
+	int ID = hospital.createAppointment(patientID, departmentID, symptoms, date, time);
 	if (ID != -1) {
 		cout << DYELLOW + BOLD + "Appointment registered successfully with ID: " << ID << RESET << endl;
 	}
@@ -532,8 +616,26 @@ void CLI::handleAppointmentUpdation()
 
 			clearScreen();
 			cout << BOLD + UNDERLINE + "Update Appointment Details:" + RESET << endl;
+			cout << BOLD + "Status: " + RESET << appointment->getStatus() << endl;
+			cout << BOLD + "Current Symptoms: " + RESET;
+			{
+				const vector<Symptom>& curSymptoms = appointment->getSymptoms();
+				if (curSymptoms.empty()) {
+					cout << GRAY + ITALIC + "None" + RESET;
+				}
+				else {
+					for (size_t i = 0; i < curSymptoms.size(); ++i) {
+						cout << hospital.symptomToString(curSymptoms[i]);
+						if (i + 1 < curSymptoms.size()) {
+							cout << ", ";
+						}
+					}
+				}
+				cout << endl;
+			}
 			cout << "1: Update Date" << "( Current: " << appointment->getAppointmentDate() << " )" << endl;
 			cout << "2: Update Time" << "( Current: " << appointment->getAppointmentTime() << " )" << endl;
+			cout << "3: Update Symptoms" << endl;
 			cout << "99: Go Back" << endl;
 			cout << "0: Exit" << endl;
 
@@ -541,9 +643,24 @@ void CLI::handleAppointmentUpdation()
 			cin >> choice;
 			cout << RESET;
 
+			if (cin.fail()) {
+				cin.clear();
+				cin.ignore(numeric_limits<streamsize>::max(), '\n');
+				cout << RED + BOLD + "Invalid input. Please enter a number." + RESET << endl;
+				cout << "\nPress Enter to continue...";
+				cin.get();
+				continue;
+			}
+
 			switch (choice)
 			{
 			case 1:
+				if (appointment->getStatus() != "Scheduled") {
+					cout << RED + BOLD + "\nOnly Scheduled appointments can update their date (current status: "
+						<< appointment->getStatus() << ")." + RESET << endl;
+					createPause("\nPress Enter to return to continue...");
+					break;
+				}
 				cout << BOLD + GREEN + "\nEnter new Date: " + RESET + GRAY + ITALIC;
 				clearInputBuffer();
 				getline(cin, temp3);
@@ -558,6 +675,12 @@ void CLI::handleAppointmentUpdation()
 				break;
 
 			case 2:
+				if (appointment->getStatus() != "Scheduled") {
+					cout << RED + BOLD + "\nOnly Scheduled appointments can update their time (current status: "
+						<< appointment->getStatus() << ")." + RESET << endl;
+					createPause("\nPress Enter to return to continue...");
+					break;
+				}
 				cout << BOLD + GREEN + "\nEnter new Time: " + RESET + GRAY + ITALIC;
 				clearInputBuffer();
 				getline(cin, temp3);
@@ -569,6 +692,10 @@ void CLI::handleAppointmentUpdation()
 					cout << RED + BOLD + "Failed to update appointment time." << RESET << endl;
 				}
 				createPause("\nPress Enter to return to continue...");
+				break;
+
+			case 3:
+				handleAppointmentSymptomUpdation(appointmentID);
 				break;
 
 			case 99:
@@ -585,6 +712,100 @@ void CLI::handleAppointmentUpdation()
 		cout << RED + BOLD + "Appointment with ID " << appointmentID << " not found." << RESET << endl;
 
 	createPause("\nPress Enter to return to the Appointment Menu...");
+}
+
+// Edits symptoms for a Scheduled appointment using its department's symptom list
+void CLI::handleAppointmentSymptomUpdation(int appointmentID)
+{
+	while (true)
+	{
+		const Appointment* appointment = hospital.findAppointment(appointmentID);
+		if (!appointment) {
+			cout << RED + BOLD + "Appointment not found." + RESET << endl;
+			createPause("\nPress Enter to continue...");
+			return;
+		}
+
+		if (appointment->getStatus() != "Scheduled") {
+			cout << RED + BOLD + "\nSymptoms are locked because the appointment status is "
+				<< appointment->getStatus() << " (must be Scheduled)." + RESET << endl;
+			createPause("\nPress Enter to continue...");
+			return;
+		}
+
+		Department* department = hospital.findDepartment(appointment->getDepartmentID());
+		if (!department) {
+			cout << RED + BOLD + "Appointment department not found." + RESET << endl;
+			createPause("\nPress Enter to continue...");
+			return;
+		}
+
+		string departmentName = department->getName();
+		vector<Symptom> available = hospital.getAvailableSymptoms(departmentName);
+		const vector<Symptom>& currentSymptoms = appointment->getSymptoms();
+
+		clearScreen();
+		cout << BOLD + UNDERLINE + "Update Appointment Symptoms (ID: " << appointmentID << "):" + RESET << endl;
+		cout << BOLD + "Department: " + RESET << departmentName << endl;
+
+		cout << RESET << BOLD + GREEN + "Available Symptoms for " + departmentName + ":" + RESET << endl;
+		for (size_t i = 0; i < available.size(); ++i) {
+			cout << (i + 1) << ": " << hospital.symptomToString(available[i]) << endl;
+		}
+
+		cout << RESET << BOLD + GREEN + "Current Symptoms (Enter Negative Index To Remove):" + RESET << endl;
+		if (currentSymptoms.empty()) {
+			cout << GRAY + ITALIC + "None" << RESET << endl;
+		}
+		for (size_t i = 0; i < currentSymptoms.size(); ++i) {
+			cout << RED << (-1 * static_cast<int>(i + 1)) << RESET + ": " << hospital.symptomToString(currentSymptoms[i]) << endl;
+		}
+
+		int symptomChoice;
+		cout << RESET << BOLD + GREEN + "Choose a Symptom (or 0 to finish): " + RESET + GRAY + ITALIC;
+		cin >> symptomChoice;
+		cout << RESET;
+
+		if (cin.fail()) {
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << RED + BOLD + "Invalid input. Please enter a number." + RESET << endl;
+			cout << "\nPress Enter to continue...";
+			cin.get();
+			continue;
+		}
+
+		if (symptomChoice == 0) {
+			return;
+		}
+		else if (symptomChoice > 0 && static_cast<size_t>(symptomChoice) <= available.size()) {
+			Symptom chosen = available[symptomChoice - 1];
+			if (hospital.addSymptomToAppointment(appointmentID, chosen)) {
+				cout << DYELLOW + BOLD + "Symptom added: " << hospital.symptomToString(chosen) << RESET << endl;
+			}
+			else {
+				cout << RED + BOLD + "Could not add symptom (duplicate or invalid for this appointment)." + RESET << endl;
+			}
+			createPause("\nPress Enter to continue...");
+		}
+		else if (symptomChoice < 0 && static_cast<size_t>(-1 * symptomChoice) <= currentSymptoms.size()) {
+			Symptom toRemove = currentSymptoms[(-1 * symptomChoice) - 1];
+			if (hospital.removeSymptomFromAppointment(appointmentID, toRemove)) {
+				cout << DYELLOW + BOLD + "Symptom removed: " << hospital.symptomToString(toRemove) << RESET << endl;
+			}
+			else if (currentSymptoms.size() <= 1) {
+				cout << RED + BOLD + "At least one symptom is required. Cannot remove the last remaining symptom." + RESET << endl;
+			}
+			else {
+				cout << RED + BOLD + "Could not remove symptom (absent or appointment not Scheduled)." + RESET << endl;
+			}
+			createPause("\nPress Enter to continue...");
+		}
+		else {
+			cout << RED + BOLD + "Invalid symptom choice. Symptom not found or out of range." + RESET << endl;
+			createPause("\nPress Enter to continue...");
+		}
+	}
 }
 
 void CLI::cancelAppointment()

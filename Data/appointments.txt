@@ -1,0 +1,15 @@
+MEDIASSIST_APPOINTMENTS_V2
+AppointmentCount 1
+
+AppointmentID 1
+PatientID 1
+DepartmentID 1
+DoctorID 1
+Date "2026-12-24"
+Time "12:30"
+Status "Completed"
+Verdict "Diagnosis: Too Much Swag"
+SymptomCount 3
+Symptom 0
+Symptom 1
+Symptom 2
