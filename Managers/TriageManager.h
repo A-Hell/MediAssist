@@ -8,6 +8,14 @@
 
 class FileManager;
 
+struct TriageEntry
+{
+    int appointmentID;
+    int triageScore;
+    int arrivalOrder;
+    Priority priority;
+};
+
 class TriageManager
 {
 private:
@@ -76,6 +84,27 @@ public:
 
     // Removes and returns the most urgent appointment.
     int getNextUrgentAppointment(int departmentID);
+
+    // Checks whether a department has waiting lists registered.
+    bool departmentExists(int departmentID) const;
+
+    // Retrieves a department's routine waiting list in FIFO order without modifying it.
+    bool getRoutineWaitingList(int departmentID, vector<TriageEntry>& entries) const;
+
+    // Retrieves a department's urgent waiting list in priority order without modifying it.
+    bool getUrgentWaitingList(int departmentID, vector<TriageEntry>& entries) const;
+
+    // Peeks at the next routine appointment without removing it.
+    bool peekNextRoutineAppointment(int departmentID, TriageEntry& entry) const;
+
+    // Peeks at the next urgent appointment without removing it.
+    bool peekNextUrgentAppointment(int departmentID, TriageEntry& entry) const;
+
+    // Peeks at the next eligible appointment (urgent first, then routine) without removing it.
+    bool peekNextAppointment(int departmentID, TriageEntry& entry) const;
+
+    // Extracts and removes the next eligible appointment (urgent first, then routine).
+    bool extractNextAppointment(int departmentID, TriageEntry& entry);
 
     // Displays both waiting lists belonging to a department.
     bool displayWaitingLists(int departmentID) const;

@@ -11,6 +11,7 @@ class Appointment
     int appointmentID;
     int departmentID;
     int patientID;
+    int doctorID;
 	vector<Symptom> symptoms;
     string appointmentTime;
     string appointmentDate;
@@ -28,16 +29,18 @@ class Appointment
 
 public:
 	// Constructors
-    Appointment() : appointmentID(0), patientID(0), departmentID(0), appointmentDate("N/A"), appointmentTime("N/A"), status("Scheduled")
+    Appointment() : appointmentID(0), patientID(0), departmentID(0), doctorID(-1), appointmentDate("N/A"), appointmentTime("N/A"), status("Scheduled")
     { appointmentID = generateAppointmentID(); }
 
-    Appointment(int patientID, int departmentID, const vector<Symptom> symptoms, string appointmentDate, string appointmentTime, string status = "Scheduled") : appointmentID(0), patientID(patientID), departmentID(departmentID), symptoms(symptoms), appointmentDate(appointmentDate), appointmentTime(appointmentTime), status(status)
+    Appointment(int patientID, int departmentID, const vector<Symptom> symptoms, string appointmentDate, string appointmentTime, string status = "Scheduled", int doctorID = -1) : appointmentID(0), patientID(patientID), departmentID(departmentID), doctorID(doctorID), symptoms(symptoms), appointmentDate(appointmentDate), appointmentTime(appointmentTime), status(status)
     { appointmentID = generateAppointmentID(); }
 
     // Public Getters
     string getStatus() const { return status; }
     int getPatientID() const { return patientID; }
     int getDepartmentID() const { return departmentID; }
+    int getDoctorID() const { return doctorID; }
+    bool hasAssignedDoctor() const { return doctorID > 0; }
     int getAppointmentID() const { return appointmentID; }
     string getAppointmentDate() const { return appointmentDate; }
     string getAppointmentTime() const { return appointmentTime; }
@@ -74,6 +77,7 @@ public:
         out << BOLD + "Appointment ID: " + RESET << appointment.appointmentID << endl;
         out << BOLD + "Patient ID: " + RESET << appointment.patientID << endl;
         out << BOLD + "Department ID: " + RESET << appointment.departmentID << endl;
+        out << BOLD + "Assigned Doctor ID: " + RESET << (appointment.doctorID > 0 ? to_string(appointment.doctorID) : string("Unassigned")) << endl;
         out << BOLD + "Date: " + RESET << appointment.appointmentDate << endl;
         out << BOLD + "Time: " + RESET << appointment.appointmentTime << endl;
 		out << BOLD + "Symptoms: " + RESET;
@@ -94,6 +98,8 @@ public:
             out << RED + appointment.status + RESET << endl;
         else if (appointment.status == "Waiting")
             out << BLUE + appointment.status + RESET << endl;
+        else if (appointment.status == "Assigned")
+            out << CYAN + appointment.status + RESET << endl;
         else
 			out << appointment.status << endl;
         return out;

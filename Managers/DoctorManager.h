@@ -16,6 +16,8 @@ public:
 	bool removeDoctor(int doctorId); 
 	bool doctorExists(int doctorId) const;
 	Doctor* searchDoctor(int doctorId);
+	Doctor* findAvailableDoctor(int departmentId);
+	vector<Doctor*> getAvailableDoctorsByDepartment(int departmentId);
 
 
 	// Update functions for doctor attributes

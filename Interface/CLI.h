@@ -44,17 +44,28 @@ private:
 
 	// ---------- Department Menu Functions ----------
 	void handleDepartmentMenu();
-	void showDepartmentMenu();
+	void showDepartmentMenu(int selectedDepartmentID);
 
     void registerDepartment();
-	void displayDepartmentDetails();
-	void handleDepartmentUpdation();
-	void removeDepartment();
+	void displayDepartmentDetails(int departmentID);
+	void handleDepartmentUpdation(int departmentID);
+	bool removeDepartment(int departmentID);
 
-	void addDoctorToDepartment();
-	void removeDoctorFromDepartment();
+	void addDoctorToDepartment(int departmentID);
+	void removeDoctorFromDepartment(int departmentID);
+
+	// ---------- Waiting List Menu Functions ----------
+	void handleWaitingListMenu();
+	void showWaitingListMenu(int selectedDepartmentID);
+	void displayDepartmentRoutineWaitingList(int departmentID);
+	void displayDepartmentUrgentWaitingList(int departmentID);
+	void displayNextEligibleAppointment(int departmentID);
+	void processNextPatientForDepartment(int departmentID);
+	void printWaitingAppointmentEntry(const WaitingAppointmentInfo& entry, bool showScore) const;
 
 	// ---------- Utility Functions ----------
+	int selectDepartment(const string& title, const string& returnMenuName);
+	void printSelectedDepartmentStatus(int selectedDepartmentID);
     void clearInputBuffer();
     void createPause(const string& message);
     void clearScreen();

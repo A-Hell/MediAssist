@@ -578,6 +578,7 @@ bool FileManager::saveAppointments(const AppointmentManager& appointmentManager,
         file << "AppointmentID " << appointment.appointmentID << endl;
         file << "PatientID " << appointment.patientID << endl;
         file << "DepartmentID " << appointment.departmentID << endl;
+        file << "DoctorID " << appointment.doctorID << endl;
         file << "Date " << quoted(appointment.appointmentDate) << endl;
         file << "Time " << quoted(appointment.appointmentTime) << endl;
         file << "Status " << quoted(appointment.status) << endl;
@@ -635,6 +636,7 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
         int id;
         int patientID;
         int departmentID;
+        int doctorID = -1;
         string date;
         string time;
         string status;
@@ -664,7 +666,26 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
             return false;
         }
 
-        if (!(file >> label >> quoted(data.date)) || label != "Date" || !isValidDate(data.date))
+        if (!(file >> label))
+        {
+            return false;
+        }
+
+        // Accept optional DoctorID so older appointment files without it still load
+        if (label == "DoctorID")
+        {
+            if (!(file >> data.doctorID) || data.doctorID == 0 || data.doctorID < -1)
+            {
+                return false;
+            }
+
+            if (!(file >> label))
+            {
+                return false;
+            }
+        }
+
+        if (label != "Date" || !(file >> quoted(data.date)) || !isValidDate(data.date))
         {
             return false;
         }
@@ -680,7 +701,8 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
         }
 
         if (data.status != "Scheduled" && data.status != "Waiting" &&
-            data.status != "Completed" && data.status != "Cancelled")
+            data.status != "Assigned" && data.status != "Completed" &&
+            data.status != "Cancelled")
         {
             return false;
         }
@@ -737,7 +759,7 @@ bool FileManager::loadAppointments(AppointmentManager& appointmentManager, const
     for (size_t i = 0; i < loadedData.size(); i++)
     {
         Appointment appointment(loadedData[i].patientID, loadedData[i].departmentID,
-            loadedData[i].symptoms, loadedData[i].date, loadedData[i].time, loadedData[i].status);
+            loadedData[i].symptoms, loadedData[i].date, loadedData[i].time, loadedData[i].status, loadedData[i].doctorID);
 
         appointment.appointmentID = loadedData[i].id;
 

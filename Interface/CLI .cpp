@@ -36,6 +36,9 @@ void CLI::handleMainMenu()
 		case 4:
 			handleDepartmentMenu();
 			break;
+		case 5:
+			handleWaitingListMenu();
+			break;
 		case 0:
 			Exit();
 			break;
@@ -53,6 +56,7 @@ void CLI::showMainMenu()
 	cout << "2: Appointment Menu" << endl;
 	cout << "3: Doctor Menu" << endl;
 	cout << "4: Department Menu" << endl;
+	cout << "5: Waiting List Menu" << endl;
 	cout << "0: Exit" << endl;
 }
 
@@ -315,7 +319,6 @@ void CLI::handlePatientUpdation()
 				break;
 
 			case 99:
-				handlePatientMenu();
 				break;
 			case 0:
 				Exit();
@@ -624,7 +627,6 @@ void CLI::handleDoctorMenu()
 			displayDoctorDetails();
 			break;
 		case 3:
-			handleDoctorUpdation();
 			break;
 		case 4:
 			removeDoctor();
@@ -870,46 +872,84 @@ void CLI::handleDoctorUpdation()
 // ---------- Department Menu Functions ----------
 void CLI::handleDepartmentMenu()
 {
-	int choice;
+	int choice = -1;
+	int selectedDepartmentID = -1;
+
 	do {
-		showDepartmentMenu();
+		showDepartmentMenu(selectedDepartmentID);
 
 		cout << BOLD + GREEN + "Enter your choice: " + RESET + GRAY + ITALIC;
 		cin >> choice;
 		cout << RESET;
 
+		if (cin.fail()) {
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << RED + BOLD + "Invalid input. Please enter a number." + RESET << endl;
+			cout << "\nPress Enter to continue...";
+			cin.get();
+			continue;
+		}
+
 		switch (choice) {
 		case 1:
-			registerDepartment();
+			selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
 			break;
 		case 2:
-			displayDepartmentDetails();
+			registerDepartment();
 			break;
 		case 3:
-			handleDepartmentUpdation();
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				displayDepartmentDetails(selectedDepartmentID);
+			}
 			break;
 		case 4:
-			removeDepartment();
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				handleDepartmentUpdation(selectedDepartmentID);
+			}
 			break;
 		case 5:
-			addDoctorToDepartment();
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
+			}
+			// Clear selection if the active department was removed
+			if (selectedDepartmentID != -1 && removeDepartment(selectedDepartmentID)) {
+				selectedDepartmentID = -1;
+			}
 			break;
 		case 6:
-			removeDoctorFromDepartment();
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				addDoctorToDepartment(selectedDepartmentID);
+			}
 			break;
 		case 7:
-			clearScreen();
-
-			int departmentID;
-			cout << BOLD + GREEN + "Enter Department ID to display doctors: " + RESET + GRAY + ITALIC;
-			cin >> departmentID;
-			cout << RESET << endl;
-
-			hospital.displayDepartmentDoctors(departmentID);
-			createPause("\nPress Enter to return to the Department Menu...");
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				removeDoctorFromDepartment(selectedDepartmentID);
+			}
 			break;
-
 		case 8:
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department:", "Department Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				clearScreen();
+				hospital.displayDepartmentDoctors(selectedDepartmentID);
+				createPause("\nPress Enter to return to the Department Menu...");
+			}
+			break;
+		case 9:
 			clearScreen();
 
 			cout << BOLD + UNDERLINE + "All Departments:" + RESET << endl;
@@ -919,28 +959,30 @@ void CLI::handleDepartmentMenu()
 
 		case 99:
 			return;
-			break;
 		case 0:
 			Exit();
 			break;
 		default:
-			cout << "Invalid choice. Please try again." << endl;
+			cout << RED + BOLD + "Invalid choice. Please try again." + RESET << endl;
+			createPause("\nPress Enter to continue...");
 		}
 	} while (choice != 0 && choice != 99 && running);
 }
 
-void CLI::showDepartmentMenu()
+void CLI::showDepartmentMenu(int selectedDepartmentID)
 {
 	clearScreen();
 	cout << BOLD + UNDERLINE + "Department Menu:" + RESET << endl;
-	cout << "1: Register Department" << endl;
-	cout << "2: Display Department Details" << endl;
-	cout << "3: Update Department Details" << endl;
-	cout << "4: Remove Department" << endl;
-	cout << "5: Add Doctor to Department" << endl;
-	cout << "6: Remove Doctor from Department" << endl;
-	cout << "7: Display Doctors in Department" << endl;
-	cout << "8: Display All Departments" << endl;
+	printSelectedDepartmentStatus(selectedDepartmentID);
+	cout << "1: Select Department" << endl;
+	cout << "2: Register Department" << endl;
+	cout << "3: Display Department Details" << endl;
+	cout << "4: Update Department Details" << endl;
+	cout << "5: Remove Department" << endl;
+	cout << "6: Add Doctor to Department" << endl;
+	cout << "7: Remove Doctor from Department" << endl;
+	cout << "8: Display Doctors in Department" << endl;
+	cout << "9: Display All Departments" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -973,14 +1015,9 @@ void CLI::registerDepartment()
 	}
 }
 
-void CLI::displayDepartmentDetails()
+void CLI::displayDepartmentDetails(int departmentID)
 {
 	clearScreen();
-
-	int departmentID;
-	cout << BOLD + GREEN + "Enter Department ID to display details: " + RESET + GRAY + ITALIC;
-	cin >> departmentID;
-	cout << RESET;
 
 	Department* department = hospital.findDepartment(departmentID);
 	if (department) {
@@ -993,14 +1030,10 @@ void CLI::displayDepartmentDetails()
 	createPause("\nPress Enter to return to the Department Menu...");
 }
 
-void CLI::handleDepartmentUpdation()
+void CLI::handleDepartmentUpdation(int departmentID)
 {
-	int choice, departmentID;
+	int choice;
 	string temp3;
-
-	cout << BOLD + GREEN + "Enter Department ID to update details: " + RESET + GRAY + ITALIC;
-	cin >> departmentID;
-	cout << RESET;
 
 	const Department* department = hospital.findDepartment(departmentID);
 	if (department)
@@ -1078,27 +1111,22 @@ void CLI::handleDepartmentUpdation()
 	createPause("\nPress Enter to return to the Department Menu...");
 }
 
-void CLI::removeDepartment() {
+bool CLI::removeDepartment(int departmentID) {
 	clearScreen();
-	int departmentID;
-	cout << BOLD + GREEN + "Enter ID of Department to remove: " + RESET + GRAY + ITALIC;
-	cin >> departmentID;
-	cout << RESET;
-	if (hospital.removeDepartment(departmentID)) {
+	bool removed = hospital.removeDepartment(departmentID);
+	if (removed) {
 		cout << DYELLOW + BOLD + "Department removed successfully!" << RESET << endl;
 	}
 	else {
 		cout << RED + BOLD + "Failed to remove Department with ID " << departmentID << RESET << endl;
 	}
 	createPause("\nPress Enter to return to the Department Menu...");
+	return removed;
 }
 
-void CLI::addDoctorToDepartment() {
+void CLI::addDoctorToDepartment(int departmentID) {
 	clearScreen();
-	int departmentID, doctorID;
-	cout << BOLD + GREEN + "Enter ID of Department to add to: " + RESET + GRAY + ITALIC;
-	cin >> departmentID;
-	cout << RESET;
+	int doctorID;
 
 	cout << BOLD + GREEN + "Enter ID of Doctor to add: " + RESET + GRAY + ITALIC;
 	cin >> doctorID;
@@ -1119,12 +1147,9 @@ void CLI::addDoctorToDepartment() {
 	createPause("\nPress Enter to return to the Department Menu...");
 }
 
-void CLI::removeDoctorFromDepartment() {
+void CLI::removeDoctorFromDepartment(int departmentID) {
 	clearScreen();
-	int departmentID, doctorID;
-	cout << BOLD + GREEN + "Enter ID of Department to remove from: " + RESET + GRAY + ITALIC;
-	cin >> departmentID;
-	cout << RESET;
+	int doctorID;
 	cout << BOLD + GREEN + "Enter ID of Doctor to remove: " + RESET + GRAY + ITALIC;
 	cin >> doctorID;
 	cout << RESET;
@@ -1141,6 +1166,291 @@ void CLI::removeDoctorFromDepartment() {
 	}
 
 	createPause("\nPress Enter to return to the Department Menu...");
+}
+
+// ---------- Waiting List Menu Functions ----------
+
+void CLI::handleWaitingListMenu()
+{
+	int choice = -1;
+	int selectedDepartmentID = -1;
+
+	do {
+		showWaitingListMenu(selectedDepartmentID);
+
+		cout << BOLD + GREEN + "Enter your choice: " + RESET + GRAY + ITALIC;
+		cin >> choice;
+		cout << RESET;
+
+		if (cin.fail()) {
+			cin.clear();
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
+			cout << RED + BOLD + "Invalid input. Please enter a number." + RESET << endl;
+			cout << "\nPress Enter to continue...";
+			cin.get();
+			continue;
+		}
+
+		switch (choice) {
+		case 1:
+			selectedDepartmentID = selectDepartment("Select Department for Waiting List:", "Waiting List Menu");
+			break;
+		case 2:
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department for Waiting List:", "Waiting List Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				displayDepartmentRoutineWaitingList(selectedDepartmentID);
+			}
+			break;
+		case 3:
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department for Waiting List:", "Waiting List Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				displayDepartmentUrgentWaitingList(selectedDepartmentID);
+			}
+			break;
+		case 4:
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department for Waiting List:", "Waiting List Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				displayNextEligibleAppointment(selectedDepartmentID);
+			}
+			break;
+		case 5:
+			if (selectedDepartmentID == -1) {
+				selectedDepartmentID = selectDepartment("Select Department for Waiting List:", "Waiting List Menu");
+			}
+			if (selectedDepartmentID != -1) {
+				processNextPatientForDepartment(selectedDepartmentID);
+			}
+			break;
+		case 99:
+			return;
+		case 0:
+			Exit();
+			break;
+		default:
+			cout << RED + BOLD + "Invalid choice. Please try again." + RESET << endl;
+			createPause("\nPress Enter to continue...");
+		}
+	} while (choice != 0 && choice != 99 && running);
+}
+
+void CLI::showWaitingListMenu(int selectedDepartmentID)
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Waiting List Menu:" + RESET << endl;
+	printSelectedDepartmentStatus(selectedDepartmentID);
+	cout << "1: Select Department" << endl;
+	cout << "2: View Routine Waiting List" << endl;
+	cout << "3: View Urgent Waiting List" << endl;
+	cout << "4: View Next Eligible Appointment" << endl;
+	cout << "5: Process / Assign Next Patient" << endl;
+	cout << "99: Go back" << endl;
+	cout << "0: Exit" << endl;
+}
+
+void CLI::printSelectedDepartmentStatus(int selectedDepartmentID)
+{
+	Department* selectedDept = (selectedDepartmentID != -1) ? hospital.findDepartment(selectedDepartmentID) : nullptr;
+	if (selectedDept != nullptr) {
+		cout << BOLD + "Selected Department: " + RESET << CYAN << selectedDept->getName()
+			<< " (ID: " << selectedDept->getDepartmentId() << ")" << RESET << endl;
+	}
+	else {
+		cout << BOLD + "Selected Department: " + RESET << GRAY + ITALIC + "None" + RESET << endl;
+	}
+}
+
+// Prompts the operator to pick a valid department from the registered list
+int CLI::selectDepartment(const string& title, const string& returnMenuName)
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + title + RESET << endl;
+
+	vector<pair<int, string>> departments = hospital.getAllDepartmentsIdName();
+	if (departments.empty()) {
+		cout << RED + BOLD + "No departments registered." + RESET << endl;
+		createPause("\nPress Enter to return to the " + returnMenuName + "...");
+		return -1;
+	}
+
+	cout << BOLD + "Available Departments:" + RESET << endl;
+	for (size_t i = 0; i < departments.size(); ++i) {
+		cout << "ID " << departments[i].first << ": " << departments[i].second << endl;
+	}
+
+	int departmentID;
+	cout << BOLD + GREEN + "\nEnter Department ID: " + RESET + GRAY + ITALIC;
+	cin >> departmentID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid Department ID input." + RESET << endl;
+		cout << "\nPress Enter to return to the " << returnMenuName << "...";
+		cin.get();
+		return -1;
+	}
+
+	Department* department = hospital.findDepartment(departmentID);
+	if (department == nullptr) {
+		cout << RED + BOLD + "Department with ID " << departmentID << " not found." + RESET << endl;
+		createPause("\nPress Enter to return to the " + returnMenuName + "...");
+		return -1;
+	}
+
+	cout << DYELLOW + BOLD + "Selected Department: " << department->getName()
+		<< " (ID: " << department->getDepartmentId() << ")" << RESET << endl;
+	createPause("\nPress Enter to continue...");
+	return departmentID;
+}
+
+void CLI::printWaitingAppointmentEntry(const WaitingAppointmentInfo& entry, bool showScore) const
+{
+	cout << BOLD + "Appointment ID: " + RESET << entry.appointmentID << endl;
+	cout << BOLD + "Patient ID: " + RESET << (entry.appointmentFound ? to_string(entry.patientID) : string("N/A")) << endl;
+	cout << BOLD + "Patient Name: " + RESET << entry.patientName << endl;
+	cout << BOLD + "Department: " + RESET << entry.departmentName << " (ID: " << entry.departmentID << ")" << endl;
+	if (showScore) {
+		cout << BOLD + "Triage Priority Score: " + RESET << entry.triageScore << endl;
+	}
+	cout << BOLD + "Arrival Order: " + RESET << entry.arrivalOrder << endl;
+}
+
+void CLI::displayDepartmentRoutineWaitingList(int departmentID)
+{
+	clearScreen();
+	vector<WaitingAppointmentInfo> routineList;
+
+	if (!hospital.getRoutineWaitingList(departmentID, routineList)) {
+		cout << RED + BOLD + "Department with ID " << departmentID << " not found." + RESET << endl;
+		createPause("\nPress Enter to return to the Waiting List Menu...");
+		return;
+	}
+
+	Department* dept = hospital.findDepartment(departmentID);
+	string deptName = (dept != nullptr) ? dept->getName() : "Unknown";
+
+	cout << BOLD + UNDERLINE + "Routine Waiting List - " << deptName << " (ID: " << departmentID << ")" + RESET << endl;
+
+	if (routineList.empty()) {
+		cout << YELLOW + "No routine appointments currently waiting." + RESET << endl;
+	}
+	else {
+		for (size_t i = 0; i < routineList.size(); ++i) {
+			cout << "\n" << BLUE + BOLD + "[Routine #" << (i + 1) << "]" + RESET << endl;
+			printWaitingAppointmentEntry(routineList[i], false);
+		}
+		cout << "\n" << BOLD + "Total Routine Waiting: " + RESET << routineList.size() << endl;
+	}
+
+	createPause("\nPress Enter to return to the Waiting List Menu...");
+}
+
+void CLI::displayDepartmentUrgentWaitingList(int departmentID)
+{
+	clearScreen();
+	vector<WaitingAppointmentInfo> urgentList;
+
+	if (!hospital.getUrgentWaitingList(departmentID, urgentList)) {
+		cout << RED + BOLD + "Department with ID " << departmentID << " not found." + RESET << endl;
+		createPause("\nPress Enter to return to the Waiting List Menu...");
+		return;
+	}
+
+	Department* dept = hospital.findDepartment(departmentID);
+	string deptName = (dept != nullptr) ? dept->getName() : "Unknown";
+
+	cout << BOLD + UNDERLINE + "Urgent Waiting List - " << deptName << " (ID: " << departmentID << ")" + RESET << endl;
+
+	if (urgentList.empty()) {
+		cout << YELLOW + "No urgent appointments currently waiting." + RESET << endl;
+	}
+	else {
+		for (size_t i = 0; i < urgentList.size(); ++i) {
+			cout << "\n" << RED + BOLD + "[Priority #" << (i + 1) << "]" + RESET << endl;
+			printWaitingAppointmentEntry(urgentList[i], true);
+		}
+		cout << "\n" << BOLD + "Total Urgent Waiting: " + RESET << urgentList.size() << endl;
+	}
+
+	createPause("\nPress Enter to return to the Waiting List Menu...");
+}
+
+void CLI::displayNextEligibleAppointment(int departmentID)
+{
+	clearScreen();
+	WaitingAppointmentInfo nextInfo;
+	bool hasWaiting = false;
+
+	if (!hospital.peekNextWaitingAppointment(departmentID, nextInfo, hasWaiting)) {
+		cout << RED + BOLD + "Department with ID " << departmentID << " not found." + RESET << endl;
+		createPause("\nPress Enter to return to the Waiting List Menu...");
+		return;
+	}
+
+	Department* dept = hospital.findDepartment(departmentID);
+	string deptName = (dept != nullptr) ? dept->getName() : "Unknown";
+
+	cout << BOLD + UNDERLINE + "Next Eligible Appointment - " << deptName << " (ID: " << departmentID << ")" + RESET << endl;
+
+	if (!hasWaiting) {
+		cout << YELLOW + "No patients are currently waiting in this department." + RESET << endl;
+	}
+	else {
+		bool isUrgent = (nextInfo.priority == Priority::Urgent);
+		cout << BOLD + "Queue Type: " + RESET << (isUrgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET)) << endl;
+		printWaitingAppointmentEntry(nextInfo, true);
+		cout << GRAY + ITALIC + "(Peeked only: appointment remains in the waiting list.)" + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Waiting List Menu...");
+}
+
+// Assigns the next waiting patient in the department to an available doctor
+void CLI::processNextPatientForDepartment(int departmentID)
+{
+	clearScreen();
+	DoctorAssignmentResult result;
+	bool assigned = hospital.assignNextPatient(departmentID, result);
+
+	Department* dept = hospital.findDepartment(departmentID);
+	string deptName = (dept != nullptr) ? dept->getName() : result.departmentName;
+
+	cout << BOLD + UNDERLINE + "Process / Assign Next Patient - " << deptName << " (ID: " << departmentID << ")" + RESET << endl;
+
+	if (assigned) {
+		cout << BOLD + "Assignment Result: " + RESET << GREEN + BOLD + result.message + RESET << endl;
+		cout << BOLD + "Patient: " + RESET << result.patientName << " (ID: " << result.patientID << ")" << endl;
+		cout << BOLD + "Appointment ID: " + RESET << result.appointmentID << endl;
+		cout << BOLD + "Department: " + RESET << result.departmentName << " (ID: " << result.departmentID << ")" << endl;
+		cout << BOLD + "Triage Category: " + RESET
+			<< (result.priority == Priority::Urgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET))
+			<< " (Score: " << result.triageScore << ")" << endl;
+		cout << BOLD + "Assigned Doctor: " + RESET << result.doctorName << " (ID: " << result.doctorID << ")" << endl;
+	}
+	else if (result.status == AssignmentStatus::NoAvailableDoctor) {
+		cout << BOLD + "Assignment Result: " + RESET << YELLOW + BOLD + result.message + RESET << endl;
+		cout << BOLD + "Patient: " + RESET << result.patientName << " (ID: " << result.patientID << ")" << endl;
+		cout << BOLD + "Appointment ID: " + RESET << result.appointmentID << endl;
+		cout << BOLD + "Department: " + RESET << result.departmentName << " (ID: " << result.departmentID << ")" << endl;
+		cout << BOLD + "Triage Category: " + RESET
+			<< (result.priority == Priority::Urgent ? (RED + BOLD + "Urgent" + RESET) : (BLUE + BOLD + "Routine" + RESET))
+			<< " (Score: " << result.triageScore << ")" << endl;
+	}
+	else if (result.status == AssignmentStatus::EmptyWaitingList) {
+		cout << YELLOW << result.message << RESET << endl;
+	}
+	else {
+		cout << RED + BOLD + "Assignment Failed: " << result.message + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Waiting List Menu...");
 }
 
 // ---------- Utility Functions ----------

@@ -372,6 +372,190 @@ int TriageManager::getNextUrgentAppointment(int departmentID)
 }
 
 
+// Checks whether a department has waiting lists registered.
+bool TriageManager::departmentExists(int departmentID) const
+{
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    return findDepartment(departmentID) != NULL;
+}
+
+
+// Retrieves a department's routine waiting list in FIFO order without modifying it.
+bool TriageManager::getRoutineWaitingList(int departmentID, vector<TriageEntry>& entries) const
+{
+    entries.clear();
+
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    vector<Queue::Entry> queueEntries = department->routineQueue.getEntries();
+    entries.reserve(queueEntries.size());
+
+    for (size_t i = 0; i < queueEntries.size(); i++)
+    {
+        entries.push_back({
+            queueEntries[i].appointmentID,
+            queueEntries[i].triageScore,
+            queueEntries[i].arrivalOrder,
+            Priority::Routine
+        });
+    }
+
+    return true;
+}
+
+
+// Retrieves a department's urgent waiting list in priority order without modifying it.
+bool TriageManager::getUrgentWaitingList(int departmentID, vector<TriageEntry>& entries) const
+{
+    entries.clear();
+
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    vector<MaxHeap::Entry> heapEntries = department->urgentHeap.getPriorityOrderedEntries();
+    entries.reserve(heapEntries.size());
+
+    for (size_t i = 0; i < heapEntries.size(); i++)
+    {
+        entries.push_back({
+            heapEntries[i].appointmentID,
+            heapEntries[i].triageScore,
+            heapEntries[i].arrivalNumber,
+            Priority::Urgent
+        });
+    }
+
+    return true;
+}
+
+
+// Peeks at the next routine appointment without removing it.
+bool TriageManager::peekNextRoutineAppointment(int departmentID, TriageEntry& entry) const
+{
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    int appointmentID = -1;
+    int triageScore = 0;
+
+    if (!department->routineQueue.peekFront(appointmentID, triageScore))
+    {
+        return false;
+    }
+
+    entry.appointmentID = appointmentID;
+    entry.triageScore = triageScore;
+    entry.arrivalOrder = 1;
+    entry.priority = Priority::Routine;
+
+    return true;
+}
+
+
+// Peeks at the next urgent appointment without removing it.
+bool TriageManager::peekNextUrgentAppointment(int departmentID, TriageEntry& entry) const
+{
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    MaxHeap::Entry heapEntry;
+
+    if (!department->urgentHeap.peekEntry(heapEntry))
+    {
+        return false;
+    }
+
+    entry.appointmentID = heapEntry.appointmentID;
+    entry.triageScore = heapEntry.triageScore;
+    entry.arrivalOrder = heapEntry.arrivalNumber;
+    entry.priority = Priority::Urgent;
+
+    return true;
+}
+
+
+// Peeks at the next eligible appointment (urgent first, then routine) without removing it.
+bool TriageManager::peekNextAppointment(int departmentID, TriageEntry& entry) const
+{
+    if (peekNextUrgentAppointment(departmentID, entry))
+    {
+        return true;
+    }
+
+    return peekNextRoutineAppointment(departmentID, entry);
+}
+
+
+// Extracts and removes the next eligible appointment (urgent first, then routine).
+bool TriageManager::extractNextAppointment(int departmentID, TriageEntry& entry)
+{
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    if (peekNextUrgentAppointment(departmentID, entry))
+    {
+        return department->urgentHeap.extractMax() != -1;
+    }
+
+    if (peekNextRoutineAppointment(departmentID, entry))
+    {
+        return department->routineQueue.dequeue() != -1;
+    }
+
+    return false;
+}
+
+
 // Displays both waiting lists belonging to a department.
 bool TriageManager::displayWaitingLists(int departmentID) const
 {

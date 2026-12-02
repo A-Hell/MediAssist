@@ -32,6 +32,13 @@ private:
     friend class FileManager;
 
 public:
+    struct Entry
+    {
+        int appointmentID;
+        int triageScore;
+        int arrivalOrder;
+    };
+
     Queue()
     {
         frontNode = NULL;
@@ -99,6 +106,36 @@ public:
         }
 
         return frontNode->appointmentID;
+    }
+
+    // Retrieves the front appointment ID and triage score without removing it.
+    bool peekFront(int& appointmentID, int& triageScore) const
+    {
+        if (frontNode == NULL)
+        {
+            return false;
+        }
+
+        appointmentID = frontNode->appointmentID;
+        triageScore = frontNode->triageScore;
+        return true;
+    }
+
+    // Returns all queued entries in FIFO arrival order without modifying the queue.
+    vector<Entry> getEntries() const
+    {
+        vector<Entry> entries;
+        Node* current = frontNode;
+        int order = 1;
+
+        while (current != NULL)
+        {
+            entries.push_back({ current->appointmentID, current->triageScore, order });
+            order++;
+            current = current->next;
+        }
+
+        return entries;
     }
 
     // Checks whether there are any appointments waiting.

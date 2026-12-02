@@ -154,6 +154,9 @@
     <Text Include="Data\patients.txt">
       <Filter>Resource Files\Data</Filter>
     </Text>
+    <Text Include="triage.txt">
+      <Filter>Resource Files\Data</Filter>
+    </Text>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />

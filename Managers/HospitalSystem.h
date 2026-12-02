@@ -9,6 +9,55 @@
 #include "TriageManager.h"
 #include "Models/Symptoms.h"
 
+struct WaitingAppointmentInfo
+{
+    int appointmentID = -1;
+    int patientID = -1;
+    string patientName = "Unknown";
+    int departmentID = -1;
+    string departmentName = "Unknown";
+    int triageScore = 0;
+    int arrivalOrder = 0;
+    Priority priority = Priority::Routine;
+    string appointmentDate = "N/A";
+    string appointmentTime = "N/A";
+    string status = "Unknown";
+    bool appointmentFound = false;
+    bool patientFound = false;
+};
+
+enum class AssignmentStatus
+{
+    Success,
+    InvalidDepartment,
+    EmptyWaitingList,
+    AppointmentNotFound,
+    PatientNotFound,
+    AlreadyAssigned,
+    InvalidAppointmentStatus,
+    NoAvailableDoctor,
+    Failed
+};
+
+struct DoctorAssignmentResult
+{
+    bool success = false;
+    AssignmentStatus status = AssignmentStatus::Failed;
+    string message = "";
+
+    int appointmentID = -1;
+    int patientID = -1;
+    string patientName = "Unknown";
+    int departmentID = -1;
+    string departmentName = "Unknown";
+    int triageScore = 0;
+    int arrivalOrder = 0;
+    Priority priority = Priority::Routine;
+
+    int doctorID = -1;
+    string doctorName = "Unassigned";
+};
+
 class HospitalSystem
 {
 private:
@@ -134,6 +183,18 @@ public:
     void displayAllAppointments();
 
     // ---------------- TRIAGE OPERATIONS ----------------
+
+    // Waiting-list structured queries and safe retrieval
+    bool getRoutineWaitingList(int departmentID, vector<WaitingAppointmentInfo>& outList);
+    bool getUrgentWaitingList(int departmentID, vector<WaitingAppointmentInfo>& outList);
+    bool peekNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting);
+    bool extractNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting);
+    bool assignNextPatient(int departmentID, DoctorAssignmentResult& result);
+
+
+    WaitingAppointmentInfo buildWaitingAppointmentInfo(const TriageEntry& entry, int departmentID, const string& departmentName);
+    bool getWaitingListByPriority(int departmentID, Priority priority, vector<WaitingAppointmentInfo>& outList);
+    bool retrieveNextWaitingAppointment(int departmentID, bool removeEntry, WaitingAppointmentInfo& outInfo, bool& hasWaiting);
 
     // Waiting-list display operations
     bool displayWaitingLists(int departmentID) const;
