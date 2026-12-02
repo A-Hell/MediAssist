@@ -1,0 +1,12 @@
+MEDIASSIST_APPOINTMENTS_V1
+AppointmentCount 1
+
+AppointmentID 1
+PatientID 1
+DepartmentID 1
+Date "2026-12-02"
+Time "11:30"
+Status "Waiting"
+SymptomCount 2
+Symptom 8
+Symptom 1

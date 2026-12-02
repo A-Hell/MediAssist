@@ -2,38 +2,60 @@
 #include "../Storage/FileManager.h"
 // ---------------- PATIENT OPERATIONS ----------------
 
-int HospitalSystem::registerPatient(string name,int age,string gender,string phone,string address,double height,double weight)
-{ return patientManager.registerPatient(name, age, gender, phone, address, height, weight); }
+int HospitalSystem::registerPatient(string name, int age, string gender, string phone, string address, double height, double weight)
+{
+    return patientManager.registerPatient(name, age, gender, phone, address, height, weight);
+}
 
-const Patient* HospitalSystem::findPatient(int patientID) 
-{ return patientManager.searchPatient(patientID);}
+const Patient* HospitalSystem::findPatient(int patientID)
+{
+    return patientManager.searchPatient(patientID);
+}
 
-bool HospitalSystem::updatePatientName(int patientID, string name) 
-{return patientManager.updateName(patientID, name);}
+bool HospitalSystem::updatePatientName(int patientID, string name)
+{
+    return patientManager.updateName(patientID, name);
+}
 
-bool HospitalSystem::updatePatientAge(int patientID, int age) 
-{return patientManager.updateAge(patientID, age); }
+bool HospitalSystem::updatePatientAge(int patientID, int age)
+{
+    return patientManager.updateAge(patientID, age);
+}
 
-bool HospitalSystem::updatePatientGender(int patientID, string gender) 
-{return patientManager.updateGender(patientID, gender); }
+bool HospitalSystem::updatePatientGender(int patientID, string gender)
+{
+    return patientManager.updateGender(patientID, gender);
+}
 
-bool HospitalSystem::updatePatientPhone(int patientID, string phone) 
-{ return patientManager.updatePhone(patientID, phone); }
+bool HospitalSystem::updatePatientPhone(int patientID, string phone)
+{
+    return patientManager.updatePhone(patientID, phone);
+}
 
-bool HospitalSystem::updatePatientAddress(int patientID, string address) 
-{ return patientManager.updateAddress(patientID, address); }
+bool HospitalSystem::updatePatientAddress(int patientID, string address)
+{
+    return patientManager.updateAddress(patientID, address);
+}
 
-bool HospitalSystem::updatePatientHeight(int patientID, double height) 
-{ return patientManager.updateHeight(patientID, height);}
+bool HospitalSystem::updatePatientHeight(int patientID, double height)
+{
+    return patientManager.updateHeight(patientID, height);
+}
 
-bool HospitalSystem::updatePatientWeight(int patientID, double weight) 
-{ return patientManager.updateWeight(patientID, weight); }
+bool HospitalSystem::updatePatientWeight(int patientID, double weight)
+{
+    return patientManager.updateWeight(patientID, weight);
+}
 
-bool HospitalSystem::removePatient(int patientID) 
-{ return patientManager.removePatient(patientID); }
+bool HospitalSystem::removePatient(int patientID)
+{
+    return patientManager.removePatient(patientID);
+}
 
-void HospitalSystem::displayAllPatients() 
-{ patientManager.displayPatients();}
+void HospitalSystem::displayAllPatients()
+{
+    patientManager.displayPatients();
+}
 
 bool HospitalSystem::patientExists(int patientID)
 {
@@ -58,7 +80,7 @@ int HospitalSystem::createDepartment(const string& name, const string& descripti
     return departmentID;
 }
 
-Department* HospitalSystem::findDepartment(int departmentID){
+Department* HospitalSystem::findDepartment(int departmentID) {
     return departmentManager.searchDepartment(departmentID);
 }
 
@@ -78,39 +100,39 @@ bool HospitalSystem::removeDepartment(int departmentID)
     return departmentManager.removeDepartment(departmentID);
 }
 
-bool HospitalSystem::departmentExists(int departmentID){
+bool HospitalSystem::departmentExists(int departmentID) {
     return departmentManager.departmentExists(departmentID);
 }
 
-bool HospitalSystem::updateDepartmentName(int departmentID, const string& newName){
+bool HospitalSystem::updateDepartmentName(int departmentID, const string& newName) {
     return departmentManager.updateDepartmentName(departmentID, newName);
 }
 
-bool HospitalSystem::updateDepartmentDescription(int departmentID, const string& newDescription){
+bool HospitalSystem::updateDepartmentDescription(int departmentID, const string& newDescription) {
     return departmentManager.updateDepartmentDescription(departmentID, newDescription);
 }
 
-bool HospitalSystem::updateDepartmentLocation(int departmentID, const string& newLocation){
+bool HospitalSystem::updateDepartmentLocation(int departmentID, const string& newLocation) {
     return departmentManager.updateDepartmentLocation(departmentID, newLocation);
 }
 
-bool HospitalSystem::addDoctorToDepartment(int departmentID, int doctorID){
+bool HospitalSystem::addDoctorToDepartment(int departmentID, int doctorID) {
     return departmentManager.addDoctorToDepartment(departmentID, doctorID);
 }
 
-bool HospitalSystem::removeDoctorFromDepartment(int departmentID, int doctorID){
+bool HospitalSystem::removeDoctorFromDepartment(int departmentID, int doctorID) {
     return departmentManager.removeDoctorFromDepartment(departmentID, doctorID);
 }
 
-bool HospitalSystem::isDoctorFromDepartment(int departmentID, int doctorID){
+bool HospitalSystem::isDoctorFromDepartment(int departmentID, int doctorID) {
     return departmentManager.isDoctorFromDepartment(departmentID, doctorID);
 }
 
-int HospitalSystem::findDoctorsDepartment(int doctorID){
+int HospitalSystem::findDoctorsDepartment(int doctorID) {
     return departmentManager.findDoctorsDepartment(doctorID);
 }
 
-vector<pair<int, string>> HospitalSystem::getAllDepartmentsIdName(){
+vector<pair<int, string>> HospitalSystem::getAllDepartmentsIdName() {
     vector<Department*> departments = departmentManager.getAllDepartments();
     vector<pair<int, string>> idNamePairs;
     for (const auto& dept : departments) {
@@ -119,29 +141,29 @@ vector<pair<int, string>> HospitalSystem::getAllDepartmentsIdName(){
     return idNamePairs;
 }
 
-vector<Department*> HospitalSystem::getAllDepartments(){
+vector<Department*> HospitalSystem::getAllDepartments() {
     return departmentManager.getAllDepartments();
 }
 
-void HospitalSystem::displayAllDepartments(){
+void HospitalSystem::displayAllDepartments() {
     departmentManager.displayDepartments();
 }
 
-void HospitalSystem::displayDepartmentDoctors(int departmentID){
+void HospitalSystem::displayDepartmentDoctors(int departmentID) {
     departmentManager.displayDepartmentDoctors(departmentID);
 }
 
 // ---------------- DOCTOR OPERATIONS ----------------
 
-int HospitalSystem::registerDoctor(int departmentID, const string& name, const string& phone, const string& specialization, bool availability){
-    int ID =  doctorManager.registerDoctor(departmentID, name, phone, specialization, availability);
+int HospitalSystem::registerDoctor(int departmentID, const string& name, const string& phone, const string& specialization, bool availability) {
+    int ID = doctorManager.registerDoctor(departmentID, name, phone, specialization, availability);
     if (ID != -1) {
         departmentManager.addDoctorToDepartment(departmentID, ID);
-	}
-	return ID;
+    }
+    return ID;
 }
 
-bool HospitalSystem::removeDoctor(int doctorID){
+bool HospitalSystem::removeDoctor(int doctorID) {
     int departmentID = departmentManager.findDoctorsDepartment(doctorID);
     if (departmentID != -1) {
         departmentManager.removeDoctorFromDepartment(departmentID, doctorID);
@@ -149,15 +171,15 @@ bool HospitalSystem::removeDoctor(int doctorID){
     return doctorManager.removeDoctor(doctorID);
 }
 
-bool HospitalSystem::doctorExists(int doctorID){
+bool HospitalSystem::doctorExists(int doctorID) {
     return doctorManager.doctorExists(doctorID);
 }
 
-Doctor* HospitalSystem::findDoctor(int doctorID){
+Doctor* HospitalSystem::findDoctor(int doctorID) {
     return doctorManager.searchDoctor(doctorID);
 }
 
-bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID){
+bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID) {
     int oldDepartmentID = departmentManager.findDoctorsDepartment(doctorID);
     if (oldDepartmentID != -1) {
         departmentManager.removeDoctorFromDepartment(oldDepartmentID, doctorID);
@@ -166,41 +188,41 @@ bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID){
     return doctorManager.updateDoctorDepartment(doctorID, newDepartmentID);
 }
 
-bool HospitalSystem::updateDoctorName(int doctorID, const string& newName){
+bool HospitalSystem::updateDoctorName(int doctorID, const string& newName) {
     return doctorManager.updateDoctorName(doctorID, newName);
 }
 
-bool HospitalSystem::updateDoctorPhone(int doctorID, const string& newPhone){
+bool HospitalSystem::updateDoctorPhone(int doctorID, const string& newPhone) {
     return doctorManager.updateDoctorPhone(doctorID, newPhone);
 }
 
-bool HospitalSystem::updateDoctorSpecialization(int doctorID, const string& newSpecialization){
+bool HospitalSystem::updateDoctorSpecialization(int doctorID, const string& newSpecialization) {
     return doctorManager.updateDoctorSpecialization(doctorID, newSpecialization);
 }
 
-bool HospitalSystem::updateDoctorAvailability(int doctorID, bool newAvailability){
+bool HospitalSystem::updateDoctorAvailability(int doctorID, bool newAvailability) {
     return doctorManager.updateDoctorAvailability(doctorID, newAvailability);
 }
 
-void HospitalSystem::displayAllDoctors(){
+void HospitalSystem::displayAllDoctors() {
     doctorManager.displayDoctors();
 }
 
-void HospitalSystem::displayAvailableDoctors(){
+void HospitalSystem::displayAvailableDoctors() {
     doctorManager.displayAvailableDoctors();
 }
 
-void HospitalSystem::displayDoctorsByDepartment(int departmentID){
+void HospitalSystem::displayDoctorsByDepartment(int departmentID) {
     doctorManager.displayDoctorsByDepartment(departmentID);
 }
 
 // ---------------- APPOINTMENT OPERATIONS ----------------
 
-int HospitalSystem::createAppointment(int patientID, int departmentID, const vector<Symptom>& symptoms, const string& date, const string& time){
+int HospitalSystem::createAppointment(int patientID, int departmentID, const vector<Symptom>& symptoms, const string& date, const string& time) {
     return appointmentManager.createAppointment(patientID, departmentID, symptoms, date, time);
 }
 
-const Appointment* HospitalSystem::findAppointment(int appointmentID){
+const Appointment* HospitalSystem::findAppointment(int appointmentID) {
     return appointmentManager.searchAppointment(appointmentID);
 }
 
@@ -320,12 +342,12 @@ void HospitalSystem::displayAllWaitingLists() const
 
 // ---------------- SYMPTOM OPERATIONS ----------------
 
-vector<Symptom> HospitalSystem::getAvailableSymptoms(const string& departmentName){
-	return ::getAvailableSymptoms(departmentName);
+vector<Symptom> HospitalSystem::getAvailableSymptoms(const string& departmentName) {
+    return ::getAvailableSymptoms(departmentName);
 }
 
 string HospitalSystem::symptomToString(Symptom symptom) {
-	return ::symptomToString(symptom);
+    return ::symptomToString(symptom);
 }
 
 

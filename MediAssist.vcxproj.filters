@@ -78,6 +78,9 @@
     <ClCompile Include="Interface\GUI .cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
+    <ClCompile Include="triage.txt">
+      <Filter>Resource Files\Data</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Models\Appointment.h">
@@ -149,9 +152,6 @@
       <Filter>Resource Files\Data</Filter>
     </Text>
     <Text Include="Data\patients.txt">
-      <Filter>Resource Files\Data</Filter>
-    </Text>
-    <Text Include="triage.txt">
       <Filter>Resource Files\Data</Filter>
     </Text>
   </ItemGroup>

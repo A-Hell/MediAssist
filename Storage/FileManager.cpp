@@ -1055,12 +1055,6 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
     if (!patientsLoaded || !departmentsLoaded || !doctorsLoaded || !appointmentsLoaded || !triageLoaded)
     {
-        cout << "Patients: " << (patientsLoaded ? "OK" : "FAILED") << endl;
-        cout << "Departments: " << (departmentsLoaded ? "OK" : "FAILED") << endl;
-        cout << "Doctors: " << (doctorsLoaded ? "OK" : "FAILED") << endl;
-        cout << "Appointments: " << (appointmentsLoaded ? "OK" : "FAILED") << endl;
-        cout << "Triage: " << (triageLoaded ? "OK" : "FAILED") << endl;
-
         Patient::counter = oldPatientCounter;
         Department::counter = oldDepartmentCounter;
         Doctor::counter = oldDoctorCounter;
@@ -1100,6 +1094,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
         if (!departmentFound || !doctorListed)
         {
+            cout << "ERROR: Doctor-Department relationship!" << endl;
+
             Patient::counter = oldPatientCounter;
             Department::counter = oldDepartmentCounter;
             Doctor::counter = oldDoctorCounter;
@@ -1130,6 +1126,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
             if (!doctorFound)
             {
+                cout << "ERROR: Department-Doctor relationship!" << endl;
+
                 Patient::counter = oldPatientCounter;
                 Department::counter = oldDepartmentCounter;
                 Doctor::counter = oldDoctorCounter;
@@ -1170,6 +1168,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
         if (!departmentFound)
         {
+            cout << "ERROR: Triage department not found!" << endl;
+
             Patient::counter = oldPatientCounter;
             Department::counter = oldDepartmentCounter;
             Doctor::counter = oldDoctorCounter;
@@ -1201,6 +1201,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
         if (tempPatients.patientTable.search(appointment.patientID) == NULL)
         {
+            cout << "ERROR: Appointment patient not found!" << endl;
+
             Patient::counter = oldPatientCounter;
             Department::counter = oldDepartmentCounter;
             Doctor::counter = oldDoctorCounter;
@@ -1223,6 +1225,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
         if (!departmentFound)
         {
+            cout << "ERROR: Appointment department not found!" << endl;
+
             Patient::counter = oldPatientCounter;
             Department::counter = oldDepartmentCounter;
             Doctor::counter = oldDoctorCounter;
@@ -1247,6 +1251,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
             if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID)
             {
+                cout << "ERROR: Invalid routine appointment!" << endl;
+
                 Patient::counter = oldPatientCounter;
                 Department::counter = oldDepartmentCounter;
                 Doctor::counter = oldDoctorCounter;
@@ -1265,6 +1271,8 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
             if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID)
             {
+                cout << "ERROR: Invalid urgent appointment!" << endl;
+
                 Patient::counter = oldPatientCounter;
                 Department::counter = oldDepartmentCounter;
                 Doctor::counter = oldDoctorCounter;
@@ -1290,3 +1298,4 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
 
     return true;
 }
+
