@@ -88,6 +88,9 @@ public:
     // Checks whether a department has waiting lists registered.
     bool departmentExists(int departmentID) const;
 
+    // Checks whether a department currently has any routine or urgent waiting entries.
+    bool hasWaitingAppointments(int departmentID) const;
+
     // Retrieves a department's routine waiting list in FIFO order without modifying it.
     bool getRoutineWaitingList(int departmentID, vector<TriageEntry>& entries) const;
 

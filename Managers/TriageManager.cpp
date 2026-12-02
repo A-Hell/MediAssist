@@ -384,6 +384,24 @@ bool TriageManager::departmentExists(int departmentID) const
 }
 
 
+// Checks whether a department currently has any routine or urgent waiting entries.
+bool TriageManager::hasWaitingAppointments(int departmentID) const
+{
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    return !department->routineQueue.isEmpty() || !department->urgentHeap.isEmpty();
+}
+
+
 // Retrieves a department's routine waiting list in FIFO order without modifying it.
 bool TriageManager::getRoutineWaitingList(int departmentID, vector<TriageEntry>& entries) const
 {

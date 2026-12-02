@@ -291,5 +291,13 @@ bool AppointmentManager::hasAssignedAppointments(int doctorID) const
 	return appointmentTree.hasDoctorAppointmentWithStatus(doctorID, "Assigned");
 }
 
+bool AppointmentManager::hasAppointmentsForDepartment(int departmentID) const
+{
+	if (departmentID <= 0)
+		return false;
+
+	return appointmentTree.hasDepartmentAppointments(departmentID);
+}
+
 void AppointmentManager::displayAppointments()
 { appointmentTree.display(); }

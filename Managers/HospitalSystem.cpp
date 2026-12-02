@@ -71,10 +71,16 @@ bool HospitalSystem::patientExists(int patientID)
 int HospitalSystem::createDepartment(const string& name, const string& description, const string& location)
 {
     int departmentID = departmentManager.createDepartment(name, description, location);
-
-    if (departmentID != -1)
+    if (departmentID == -1)
     {
-        triageManager.addDepartment(departmentID);
+        return -1;
+    }
+
+    // Roll back department creation if triage registration fails
+    if (!triageManager.addDepartment(departmentID))
+    {
+        departmentManager.removeDepartment(departmentID);
+        return -1;
     }
 
     return departmentID;
@@ -87,17 +93,53 @@ Department* HospitalSystem::findDepartment(int departmentID) {
 
 bool HospitalSystem::removeDepartment(int departmentID)
 {
-    if (!departmentManager.departmentExists(departmentID))
+    Department* department = departmentManager.searchDepartment(departmentID);
+    if (department == nullptr)
     {
+        cout << RED << "Error: Department with ID " << departmentID << " not found." << RESET << endl;
         return false;
     }
 
-    if (!triageManager.removeDepartment(departmentID))
+    // Check all dependencies before modifying either manager
+    if (!department->getDoctorIds().empty())
     {
+        cout << RED << "Error: Cannot remove department ID " << departmentID
+            << " because it still has registered doctors." << RESET << endl;
         return false;
     }
 
-    return departmentManager.removeDepartment(departmentID);
+    if (appointmentManager.hasAppointmentsForDepartment(departmentID))
+    {
+        cout << RED << "Error: Cannot remove department ID " << departmentID
+            << " because it is referenced by existing appointments." << RESET << endl;
+        return false;
+    }
+
+    if (triageManager.hasWaitingAppointments(departmentID))
+    {
+        cout << RED << "Error: Cannot remove department ID " << departmentID
+            << " because it still has waiting-list entries." << RESET << endl;
+        return false;
+    }
+
+    bool triageExisted = triageManager.departmentExists(departmentID);
+    if (triageExisted && !triageManager.removeDepartment(departmentID))
+    {
+        cout << RED << "Error: Failed to remove department ID " << departmentID
+            << " from triage waiting lists." << RESET << endl;
+        return false;
+    }
+
+    if (!departmentManager.removeDepartment(departmentID))
+    {
+        if (triageExisted)
+        {
+            triageManager.addDepartment(departmentID);
+        }
+        return false;
+    }
+
+    return true;
 }
 
 bool HospitalSystem::departmentExists(int departmentID) {
@@ -156,10 +198,20 @@ void HospitalSystem::displayDepartmentDoctors(int departmentID) {
 // ---------------- DOCTOR OPERATIONS ----------------
 
 int HospitalSystem::registerDoctor(int departmentID, const string& name, const string& phone, const string& specialization, bool availability) {
-    int ID = doctorManager.registerDoctor(departmentID, name, phone, specialization, availability);
-    if (ID != -1) {
-        departmentManager.addDoctorToDepartment(departmentID, ID);
+    if (!departmentManager.departmentExists(departmentID)) {
+        return -1;
     }
+
+    int ID = doctorManager.registerDoctor(departmentID, name, phone, specialization, availability);
+    if (ID == -1) {
+        return -1;
+    }
+
+    if (!departmentManager.addDoctorToDepartment(departmentID, ID)) {
+        doctorManager.removeDoctor(ID);
+        return -1;
+    }
+
     return ID;
 }
 
@@ -189,12 +241,41 @@ Doctor* HospitalSystem::findDoctor(int doctorID) {
 }
 
 bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID) {
-    int oldDepartmentID = departmentManager.findDoctorsDepartment(doctorID);
-    if (oldDepartmentID != -1) {
-        departmentManager.removeDoctorFromDepartment(oldDepartmentID, doctorID);
+    Doctor* doctor = doctorManager.searchDoctor(doctorID);
+    if (doctor == nullptr || !departmentManager.departmentExists(newDepartmentID)) {
+        return false;
     }
-    departmentManager.addDoctorToDepartment(newDepartmentID, doctorID);
-    return doctorManager.updateDoctorDepartment(doctorID, newDepartmentID);
+
+    if (doctor->getDepartmentId() == newDepartmentID) {
+        return false;
+    }
+
+    // Only active Assigned appointments block a transfer; other appointments remain with their original department
+    if (appointmentManager.hasAssignedAppointments(doctorID)) {
+        return false;
+    }
+
+    int oldDepartmentID = departmentManager.findDoctorsDepartment(doctorID);
+    if (oldDepartmentID != -1 && !departmentManager.removeDoctorFromDepartment(oldDepartmentID, doctorID)) {
+        return false;
+    }
+
+    if (!departmentManager.addDoctorToDepartment(newDepartmentID, doctorID)) {
+        if (oldDepartmentID != -1) {
+            departmentManager.addDoctorToDepartment(oldDepartmentID, doctorID);
+        }
+        return false;
+    }
+
+    if (!doctorManager.updateDoctorDepartment(doctorID, newDepartmentID)) {
+        departmentManager.removeDoctorFromDepartment(newDepartmentID, doctorID);
+        if (oldDepartmentID != -1) {
+            departmentManager.addDoctorToDepartment(oldDepartmentID, doctorID);
+        }
+        return false;
+    }
+
+    return true;
 }
 
 bool HospitalSystem::updateDoctorName(int doctorID, const string& newName) {

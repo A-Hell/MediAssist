@@ -129,6 +129,16 @@ class BST
 			hasDoctorAppointmentWithStatus(node->right, doctorID, status);
 	}
 
+	bool hasDepartmentAppointments(Node* node, int departmentID) const
+	{
+		if (!node)
+			return false;
+		if (node->appointment.getDepartmentID() == departmentID)
+			return true;
+		return hasDepartmentAppointments(node->left, departmentID) ||
+			hasDepartmentAppointments(node->right, departmentID);
+	}
+
 	// Post-order memory cleanup for BST
 	Node* postOrderDelete(Node* node)
 	{
@@ -218,6 +228,12 @@ public:
 	bool hasDoctorAppointmentWithStatus(int doctorID, const string& status) const
 	{
 		return hasDoctorAppointmentWithStatus(root, doctorID, status);
+	}
+
+	// Checks whether any appointment references the given department
+	bool hasDepartmentAppointments(int departmentID) const
+	{
+		return hasDepartmentAppointments(root, departmentID);
 	}
 
 	// Public method to delete the entire tree
