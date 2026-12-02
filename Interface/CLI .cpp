@@ -1417,6 +1417,21 @@ void CLI::handleDepartmentMenu()
 			hospital.displayAllDepartments();
 			createPause("\nPress Enter to return to the Department Menu...");
 			break;
+		case 10:
+			addDepartmentConnection();
+			break;
+		case 11:
+			removeDepartmentConnection();
+			break;
+		case 12:
+			displayDepartmentGraph();
+			break;
+		case 13:
+			displayDepartmentBFS();
+			break;
+		case 14:
+			displayDepartmentDFS();
+			break;
 
 		case 99:
 			return;
@@ -1444,6 +1459,11 @@ void CLI::showDepartmentMenu(int selectedDepartmentID)
 	cout << "7: Remove Doctor from Department" << endl;
 	cout << "8: Display Doctors in Department" << endl;
 	cout << "9: Display All Departments" << endl;
+	cout << "10: Add Department Connection" << endl;
+	cout << "11: Remove Department Connection" << endl;
+	cout << "12: Display Department Graph" << endl;
+	cout << "13: Department BFS" << endl;
+	cout << "14: Department DFS" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -1624,6 +1644,202 @@ void CLI::removeDoctorFromDepartment(int departmentID) {
 	}
 	else {
 		cout << RED + BOLD + "Invalid Doctor ID or Department ID." << RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Department Menu...");
+}
+
+void CLI::addDepartmentConnection()
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Add Department Connection:" + RESET << endl;
+
+	int sourceID, destinationID;
+	cout << BOLD + GREEN + "Enter source Department ID: " + RESET + GRAY + ITALIC;
+	cin >> sourceID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid input. Please enter a valid Department ID." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (!hospital.departmentExists(sourceID)) {
+		cout << RED + BOLD + "Source Department ID " << sourceID << " does not exist." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	cout << BOLD + GREEN + "Enter destination Department ID: " + RESET + GRAY + ITALIC;
+	cin >> destinationID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid input. Please enter a valid Department ID." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (!hospital.departmentExists(destinationID)) {
+		cout << RED + BOLD + "Destination Department ID " << destinationID << " does not exist." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (hospital.addDepartmentConnection(sourceID, destinationID)) {
+		cout << DYELLOW + BOLD + "Department connection added successfully (" << sourceID << " -> " << destinationID << ")." + RESET << endl;
+	}
+	else {
+		cout << RED + BOLD + "Failed to add department connection (connection may already exist)." + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Department Menu...");
+}
+
+void CLI::removeDepartmentConnection()
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Remove Department Connection:" + RESET << endl;
+
+	int sourceID, destinationID;
+	cout << BOLD + GREEN + "Enter source Department ID: " + RESET + GRAY + ITALIC;
+	cin >> sourceID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid input. Please enter a valid Department ID." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (!hospital.departmentExists(sourceID)) {
+		cout << RED + BOLD + "Source Department ID " << sourceID << " does not exist." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	cout << BOLD + GREEN + "Enter destination Department ID: " + RESET + GRAY + ITALIC;
+	cin >> destinationID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid input. Please enter a valid Department ID." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (!hospital.departmentExists(destinationID)) {
+		cout << RED + BOLD + "Destination Department ID " << destinationID << " does not exist." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (hospital.removeDepartmentConnection(sourceID, destinationID)) {
+		cout << DYELLOW + BOLD + "Department connection removed successfully (" << sourceID << " -> " << destinationID << ")." + RESET << endl;
+	}
+	else {
+		cout << RED + BOLD + "Failed to remove department connection (connection does not exist)." + RESET << endl;
+	}
+
+	createPause("\nPress Enter to return to the Department Menu...");
+}
+
+void CLI::displayDepartmentGraph()
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Department Graph:" + RESET << endl;
+	hospital.displayDepartmentGraph();
+	createPause("\nPress Enter to return to the Department Menu...");
+}
+
+void CLI::displayDepartmentBFS()
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Department BFS Traversal:" + RESET << endl;
+
+	int startID;
+	cout << BOLD + GREEN + "Enter starting Department ID: " + RESET + GRAY + ITALIC;
+	cin >> startID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid input. Please enter a valid Department ID." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (!hospital.departmentExists(startID)) {
+		cout << RED + BOLD + "Department ID " << startID << " does not exist." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	vector<int> order = hospital.getDepartmentBFS(startID);
+	if (order.empty()) {
+		cout << YELLOW + "No departments reachable from Department ID " << startID << "." + RESET << endl;
+	}
+	else {
+		cout << BOLD + "BFS Traversal Order: " + RESET;
+		for (size_t i = 0; i < order.size(); i++) {
+			cout << order[i];
+			if (i + 1 < order.size()) {
+				cout << " -> ";
+			}
+		}
+		cout << endl;
+	}
+
+	createPause("\nPress Enter to return to the Department Menu...");
+}
+
+void CLI::displayDepartmentDFS()
+{
+	clearScreen();
+	cout << BOLD + UNDERLINE + "Department DFS Traversal:" + RESET << endl;
+
+	int startID;
+	cout << BOLD + GREEN + "Enter starting Department ID: " + RESET + GRAY + ITALIC;
+	cin >> startID;
+	cout << RESET;
+
+	if (cin.fail()) {
+		cin.clear();
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
+		cout << RED + BOLD + "Invalid input. Please enter a valid Department ID." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	if (!hospital.departmentExists(startID)) {
+		cout << RED + BOLD + "Department ID " << startID << " does not exist." + RESET << endl;
+		createPause("\nPress Enter to return to the Department Menu...");
+		return;
+	}
+
+	vector<int> order = hospital.getDepartmentDFS(startID);
+	if (order.empty()) {
+		cout << YELLOW + "No departments reachable from Department ID " << startID << "." + RESET << endl;
+	}
+	else {
+		cout << BOLD + "DFS Traversal Order: " + RESET;
+		for (size_t i = 0; i < order.size(); i++) {
+			cout << order[i];
+			if (i + 1 < order.size()) {
+				cout << " -> ";
+			}
+		}
+		cout << endl;
 	}
 
 	createPause("\nPress Enter to return to the Department Menu...");

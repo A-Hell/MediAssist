@@ -193,6 +193,13 @@ public:
     void displayAllDepartments();
     void displayDepartmentDoctors(int departmentID);
 
+    // Department Graph operations
+    bool addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID);
+    bool removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID);
+    void displayDepartmentGraph() const;
+    vector<int> getDepartmentBFS(int startDepartmentID) const;
+    vector<int> getDepartmentDFS(int startDepartmentID) const;
+
     // ---------------- DOCTOR OPERATIONS ----------------
 
     int registerDoctor(

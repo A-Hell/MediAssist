@@ -1,10 +1,25 @@
 #include "DepartmentManager.h"
 
+void DepartmentManager::rebuildDepartmentGraph()
+{
+	departmentGraph = Graph();
+	for (size_t i = 0; i < departments.size(); i++)
+	{
+		departmentGraph.addVertex(departments[i].getDepartmentId());
+	}
+}
+
 int DepartmentManager::createDepartment(const string& name, const string& description, const string& location)
 {
 	Department newDep(name, description, location);
+	int departmentID = newDep.getDepartmentId();
+	if (!departmentGraph.addVertex(departmentID))
+	{
+		return -1;
+	}
+
 	departments.push_back(newDep);
-	return newDep.getDepartmentId();
+	return departmentID;
 }
 
 bool DepartmentManager::removeDepartment(int departmentID)
@@ -15,6 +30,10 @@ bool DepartmentManager::removeDepartment(int departmentID)
 	{
 		if (departments[i].getDepartmentId() == departmentID)
 		{
+			if (!departmentGraph.removeVertex(departmentID))
+			{
+				return false;
+			}
 			departments.erase(departments.begin() + i);
 			return true;
 		}
@@ -160,4 +179,40 @@ void DepartmentManager::displayDepartmentDoctors(int departmentID)
 
 	for (int id : doctorIds)
 		cout << id << endl;
+}
+
+// Department Graph Operations
+bool DepartmentManager::addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID)
+{
+	if (!departmentExists(sourceDepartmentID) || !departmentExists(destinationDepartmentID))
+	{
+		return false;
+	}
+
+	return departmentGraph.addEdge(sourceDepartmentID, destinationDepartmentID);
+}
+
+bool DepartmentManager::removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID)
+{
+	if (!departmentExists(sourceDepartmentID) || !departmentExists(destinationDepartmentID))
+	{
+		return false;
+	}
+
+	return departmentGraph.removeEdge(sourceDepartmentID, destinationDepartmentID);
+}
+
+void DepartmentManager::displayDepartmentGraph() const
+{
+	departmentGraph.display();
+}
+
+vector<int> DepartmentManager::getDepartmentBFS(int startDepartmentID) const
+{
+	return departmentGraph.BFS(startDepartmentID);
+}
+
+vector<int> DepartmentManager::getDepartmentDFS(int startDepartmentID) const
+{
+	return departmentGraph.DFS(startDepartmentID);
 }

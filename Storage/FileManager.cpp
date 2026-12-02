@@ -60,6 +60,7 @@ bool FileManager::loadDepartments(DepartmentManager& departmentManager, const st
         {
             vector<Department> emptyDepartments;
             departmentManager.departments.swap(emptyDepartments);
+            departmentManager.rebuildDepartmentGraph();
             return true;
         }
 
@@ -170,6 +171,7 @@ bool FileManager::loadDepartments(DepartmentManager& departmentManager, const st
     }
 
     departmentManager.departments.swap(loadedDepartments);
+    departmentManager.rebuildDepartmentGraph();
 
     Department::counter = oldCounter;
 
@@ -1291,7 +1293,102 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
             return false;
         }
 
+        // Validate appointment doctor reference and status-specific doctorID rules
+        if (appointment.status == "Assigned")
+        {
+            Doctor* doctor = tempDoctors.searchDoctor(appointment.doctorID);
+            if (appointment.doctorID <= 0 || doctor == NULL)
+            {
+                cout << "ERROR: Assigned appointment doctor not found!" << endl;
+
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
+                return false;
+            }
+
+            if (doctor->isAvailable())
+            {
+                cout << "ERROR: Assigned doctor is marked available!" << endl;
+
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
+                return false;
+            }
+        }
+        else if (appointment.status == "Completed")
+        {
+            if (appointment.doctorID <= 0)
+            {
+                cout << "ERROR: Completed appointment missing doctor!" << endl;
+
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
+                return false;
+            }
+        }
+        else
+        {
+            if (appointment.doctorID != -1)
+            {
+                cout << "ERROR: Non-assigned appointment has a doctor!" << endl;
+
+                Patient::counter = oldPatientCounter;
+                Department::counter = oldDepartmentCounter;
+                Doctor::counter = oldDoctorCounter;
+                Appointment::counter = oldAppointmentCounter;
+                MaxHeap::arrivalCounter = oldArrivalCounter;
+
+                return false;
+            }
+        }
+
+        // Every Waiting appointment must appear in a department waiting list
+        if (appointment.status == "Waiting" && !tempTriage.appointmentExists(appointment.appointmentID))
+        {
+            cout << "ERROR: Waiting appointment missing from waiting lists!" << endl;
+
+            Patient::counter = oldPatientCounter;
+            Department::counter = oldDepartmentCounter;
+            Doctor::counter = oldDoctorCounter;
+            Appointment::counter = oldAppointmentCounter;
+            MaxHeap::arrivalCounter = oldArrivalCounter;
+
+            return false;
+        }
+
         currentAppointment = currentAppointment->right;
+    }
+
+    // Check doctor availability consistency against active Assigned appointments
+    for (size_t i = 0; i < tempDoctors.doctors.size(); i++)
+    {
+        const Doctor& doctor = tempDoctors.doctors[i];
+        bool hasAssigned = tempAppointments.hasAssignedAppointments(doctor.doctorId);
+
+        if (!hasAssigned && !doctor.availability)
+        {
+            cout << "ERROR: Unavailable doctor has no assigned appointment!" << endl;
+
+            Patient::counter = oldPatientCounter;
+            Department::counter = oldDepartmentCounter;
+            Doctor::counter = oldDoctorCounter;
+            Appointment::counter = oldAppointmentCounter;
+            MaxHeap::arrivalCounter = oldArrivalCounter;
+
+            return false;
+        }
     }
 
     currentDepartment = tempTriage.head;
@@ -1304,7 +1401,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
         {
             Appointment* appointment = tempAppointments.appointmentTree.search(currentRoutine->appointmentID);
 
-            if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID)
+            if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID || appointment->status != "Waiting")
             {
                 cout << "ERROR: Invalid routine appointment!" << endl;
 
@@ -1324,7 +1421,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
         {
             Appointment* appointment = tempAppointments.appointmentTree.search(currentDepartment->urgentHeap.heap[i].appointmentID);
 
-            if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID)
+            if (appointment == NULL || appointment->departmentID != currentDepartment->departmentID || appointment->status != "Waiting")
             {
                 cout << "ERROR: Invalid urgent appointment!" << endl;
 
@@ -1346,6 +1443,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
     swap(patientManager.patientTable.size, tempPatients.patientTable.size);
 
     departmentManager.departments.swap(tempDepartments.departments);
+    departmentManager.rebuildDepartmentGraph();
     doctorManager.doctors.swap(tempDoctors.doctors);
 
     swap(appointmentManager.appointmentTree.root, tempAppointments.appointmentTree.root);
