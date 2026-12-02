@@ -214,6 +214,20 @@ bool AppointmentManager::revertAssignmentToWaiting(int appointmentID)
 	return true;
 }
 
+// Restores Waiting status if waiting-list removal fails during cancellation
+bool AppointmentManager::revertCancellationToWaiting(int appointmentID)
+{
+	if (appointmentID <= 0)
+		return false;
+
+	Appointment* appointment = appointmentTree.search(appointmentID);
+	if (!appointment || appointment->status != "Cancelled")
+		return false;
+
+	appointment->status = "Waiting";
+	return true;
+}
+
 bool AppointmentManager::cancelAppointment(int appointmentID)
 {
 	Appointment* appointment = appointmentTree.search(appointmentID);

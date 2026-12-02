@@ -29,6 +29,7 @@ public:
     bool assignDoctor(int appointmentID, int doctorID);
     bool revertAssignmentToWaiting(int appointmentID);
     bool revertCompletionToAssigned(int appointmentID);
+    bool revertCancellationToWaiting(int appointmentID);
     bool cancelAppointment(int appointmentID);
     bool completeAppointment(int appointmentID, const string& verdict);
 
