@@ -149,7 +149,6 @@
   <ItemGroup>
     <ClCompile Include="Interface\CLI .cpp" />
     <ClCompile Include="Interface\GUI .cpp" />
-    <ClCompile Include="triage.txt" />
     <ClCompile Include="main.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
@@ -196,7 +195,7 @@
     <Text Include="Data\departments.txt" />
     <Text Include="Data\doctors.txt" />
     <Text Include="Data\patients.txt" />
-    <Text Include="triage.txt" />
+    <Text Include="Data\triage.txt" />
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />
