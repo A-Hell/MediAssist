@@ -1,6 +1,6 @@
 MEDIASSIST_TRIAGE_V1
 DepartmentCount 4
-ArrivalCounter 0
+ArrivalCounter 1
 
 DepartmentID 4
 RoutineCount 0

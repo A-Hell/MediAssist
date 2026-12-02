@@ -1,5 +1,18 @@
 MEDIASSIST_APPOINTMENTS_V2
-AppointmentCount 1
+AppointmentCount 2
+
+AppointmentID 2
+PatientID 2
+DepartmentID 3
+DoctorID 3
+Date "2026-12-05"
+Time "11:30"
+Status "Completed"
+Verdict "Diagnosis: Chronic Procrastination. No known cure"
+SymptomCount 3
+Symptom 0
+Symptom 2
+Symptom 3
 
 AppointmentID 1
 PatientID 1

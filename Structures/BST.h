@@ -119,6 +119,19 @@ class BST
 		collectByDoctorAndStatus(node->right, doctorID, status, results);
 	}
 
+	void collectByPatientID(Node* node, int patientID, vector<Appointment>& results) const
+	{
+		if (!node)
+			return;
+
+		collectByPatientID(node->left, patientID, results);
+
+		if (node->appointment.getPatientID() == patientID)
+			results.push_back(node->appointment);
+
+		collectByPatientID(node->right, patientID, results);
+	}
+
 	bool hasDoctorAppointmentWithStatus(Node* node, int doctorID, const string& status) const
 	{
 		if (!node)
@@ -221,6 +234,15 @@ public:
 	{
 		vector<Appointment> results;
 		collectByDoctorAndStatus(root, doctorID, status, results);
+		return results;
+	}
+	
+	vector<Appointment> getAppointmentsByPatientID(int patientID) const
+	{
+		vector<Appointment> results;
+
+		collectByPatientID(root, patientID, results);
+
 		return results;
 	}
 

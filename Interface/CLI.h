@@ -21,6 +21,7 @@ private:
 
     void registerPatient();
     void displayPatientDetails();
+	void displayPatientHistory();
     void handlePatientUpdation();
     void removePatient();
 

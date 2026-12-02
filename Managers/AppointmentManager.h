@@ -35,6 +35,7 @@ public:
     vector<Appointment> getAssignedAppointmentsForDoctor(int doctorID) const;
     bool hasAssignedAppointments(int doctorID) const;
     bool hasAppointmentsForDepartment(int departmentID) const;
+    vector<Appointment> getAppointmentsByPatientID(int patientID) const;
 
     void displayAppointments(); 
 };

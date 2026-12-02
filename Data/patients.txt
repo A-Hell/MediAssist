@@ -1,5 +1,5 @@
 MEDIASSIST_PATIENTS_V1
-PatientCount 1
+PatientCount 2
 
 PatientID 1
 Name "Armaghan"
@@ -9,3 +9,12 @@ Phone "0325-7129493"
 Address "Ali Town"
 Height 180
 Weight 65
+
+PatientID 2
+Name "Fatima"
+Age 20
+Gender "Female"
+Phone "0334-919453"
+Address "Fast Uni"
+Height 160
+Weight 48

@@ -84,6 +84,9 @@ void CLI::handlePatientMenu()
 		case 4:
 			removePatient();
 			break;
+		case 5:
+			displayPatientHistory();
+			break;
 		case 99:
 			return;
 		case 0:
@@ -103,6 +106,7 @@ void CLI::showPatientMenu()
 	cout << "2: Display Patient Details" << endl;
 	cout << "3: Update Patient Details" << endl;
 	cout << "4: Remove Patient" << endl;
+	cout << "5: View Patient History" << endl;
 	cout << "99: Go back" << endl;
 	cout << "0: Exit" << endl;
 }
@@ -171,6 +175,69 @@ void CLI::displayPatientDetails()
 
 	createPause("\nPress Enter to return to the Patient Menu...");
 }
+
+void CLI::displayPatientHistory()
+{
+	clearScreen();
+
+	int patientID;
+
+	cout << BOLD + GREEN + "Enter Patient ID: " + RESET;
+	cin >> patientID;
+
+	const Patient* patient = hospital.findPatient(patientID);
+
+	if (patient == nullptr)
+	{
+		cout << RED + BOLD
+			+ "Patient with ID " << patientID
+			<< " not found." + RESET << endl;
+
+		createPause("\nPress Enter to return to the Patient Menu...");
+		return;
+	}
+
+	vector<Appointment> history =
+		hospital.getPatientAppointmentHistory(patientID);
+
+	clearScreen();
+
+	cout << BOLD + UNDERLINE
+		+ "Patient Appointment History" + RESET << endl;
+
+	cout << BOLD + "Patient Name: " + RESET
+		<< patient->getName() << endl;
+
+	cout << BOLD + "Patient ID: " + RESET
+		<< patientID << endl;
+
+	cout << BOLD + "Total Appointments: " + RESET
+		<< history.size() << endl;
+
+	if (history.empty())
+	{
+		cout << YELLOW
+			<< "\nNo appointment history found for this patient."
+			<< RESET << endl;
+	}
+	else
+	{
+		for (size_t i = 0; i < history.size(); i++)
+		{
+			cout << "\n----------------------------------" << endl;
+
+			cout << BOLD + "Appointment #" << i + 1
+				<< RESET << endl << endl;
+
+			cout << history[i];
+		}
+
+		cout << "\n----------------------------------" << endl;
+	}
+
+	createPause("\nPress Enter to return to the Patient Menu...");
+}
+
 
 void CLI::removePatient()
 {

@@ -697,6 +697,13 @@ void HospitalSystem::displayAllAppointments() {
     appointmentManager.displayAppointments();
 }
 
+vector<Appointment> HospitalSystem::getPatientAppointmentHistory(int patientID) const
+{
+    if (patientID <= 0)
+        return vector<Appointment>();
+
+    return appointmentManager.getAppointmentsByPatientID(patientID);
+}
 // ---------------- TRIAGE OPERATIONS ----------------
 
 // Enriches a triage entry with appointment and patient details when available
