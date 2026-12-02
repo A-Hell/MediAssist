@@ -62,7 +62,7 @@ class MaxHeap
 	}
 
 	// Helper function to compare two nodes, to avoid duplicate logic
-	bool hasHigherPriority(const Node& a, const Node& b)
+	bool hasHigherPriority(const Node& a, const Node& b) const
 	{
 		if (a.triageScore != b.triageScore)
 			return a.triageScore > b.triageScore;
@@ -73,6 +73,13 @@ class MaxHeap
 	friend class FileManager;
 
 public:
+	struct Entry
+	{
+		int appointmentID;
+		int triageScore;
+		int arrivalNumber;
+	};
+
 	// Public Interfaces
 	MaxHeap(int capacity): capacity(capacity), size(0) 
 	{
@@ -99,7 +106,7 @@ public:
 	}
 
 	// searches for appointment based on appointmentID, returns true if found, false if not found
-	bool search(int appointmentID)
+	bool search(int appointmentID) const
 	{
 		for (int i = 0; i < size; ++i)
 			if (heap[i].appointmentID == appointmentID)
@@ -144,11 +151,63 @@ public:
 	}
 
 	// peeks at the appointment with the highest triage score, returns -1 if empty
-	int peek()
+	int peek() const
 	{
 		if(size == 0)
 			return -1;
 		return heap[0].appointmentID;
+	}
+
+	bool isEmpty() const
+	{
+		return size == 0;
+	}
+
+	int getSize() const
+	{
+		return size;
+	}
+
+	// Peeks at the highest-priority entry without modifying the heap
+	bool peekEntry(Entry& entry) const
+	{
+		if (size == 0)
+			return false;
+
+		entry.appointmentID = heap[0].appointmentID;
+		entry.triageScore = heap[0].triageScore;
+		entry.arrivalNumber = heap[0].arrivalNumber;
+		return true;
+	}
+
+	// Returns all entries in priority order without modifying the heap
+	vector<Entry> getPriorityOrderedEntries() const
+	{
+		vector<Entry> entries;
+		if (size == 0)
+			return entries;
+
+		vector<Node> copy(size);
+		for (int i = 0; i < size; ++i)
+			copy[i] = heap[i];
+
+		for (int i = 0; i < size - 1; ++i)
+		{
+			int bestIdx = i;
+			for (int j = i + 1; j < size; ++j)
+			{
+				if (hasHigherPriority(copy[j], copy[bestIdx]))
+					bestIdx = j;
+			}
+			if (bestIdx != i)
+				swap(copy[i], copy[bestIdx]);
+		}
+
+		entries.reserve(size);
+		for (int i = 0; i < size; ++i)
+			entries.push_back({ copy[i].appointmentID, copy[i].triageScore, copy[i].arrivalNumber });
+
+		return entries;
 	}
 
 	void display() const

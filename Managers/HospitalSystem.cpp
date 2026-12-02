@@ -306,6 +306,122 @@ void HospitalSystem::displayAllAppointments() {
 
 // ---------------- TRIAGE OPERATIONS ----------------
 
+WaitingAppointmentInfo HospitalSystem::buildWaitingAppointmentInfo(const TriageEntry& entry, int departmentID, const string& departmentName)
+{
+    WaitingAppointmentInfo info;
+    info.appointmentID = entry.appointmentID;
+    info.departmentID = departmentID;
+    info.departmentName = departmentName;
+    info.triageScore = entry.triageScore;
+    info.arrivalOrder = entry.arrivalOrder;
+    info.priority = entry.priority;
+
+    Appointment* appointment = appointmentManager.searchAppointment(entry.appointmentID);
+    if (appointment != nullptr)
+    {
+        info.appointmentFound = true;
+        info.patientID = appointment->getPatientID();
+        info.appointmentDate = appointment->getAppointmentDate();
+        info.appointmentTime = appointment->getAppointmentTime();
+        info.status = appointment->getStatus();
+
+        Patient* patient = patientManager.searchPatient(info.patientID);
+        if (patient != nullptr)
+        {
+            info.patientFound = true;
+            info.patientName = patient->getName();
+        }
+        else
+        {
+            info.patientFound = false;
+            info.patientName = "Patient Record Not Found";
+        }
+    }
+    else
+    {
+        info.appointmentFound = false;
+        info.patientFound = false;
+        info.patientName = "Appointment Record Not Found";
+    }
+
+    return info;
+}
+
+bool HospitalSystem::getWaitingListByPriority(int departmentID, Priority priority, vector<WaitingAppointmentInfo>& outList)
+{
+    outList.clear();
+
+    Department* department = departmentManager.searchDepartment(departmentID);
+    if (department == nullptr)
+    {
+        return false;
+    }
+
+    vector<TriageEntry> entries;
+    bool ok = (priority == Priority::Urgent)
+        ? triageManager.getUrgentWaitingList(departmentID, entries)
+        : triageManager.getRoutineWaitingList(departmentID, entries);
+
+    if (!ok)
+    {
+        return false;
+    }
+
+    outList.reserve(entries.size());
+    for (size_t i = 0; i < entries.size(); ++i)
+    {
+        outList.push_back(buildWaitingAppointmentInfo(entries[i], departmentID, department->getName()));
+    }
+
+    return true;
+}
+
+bool HospitalSystem::retrieveNextWaitingAppointment(int departmentID, bool removeEntry, WaitingAppointmentInfo& outInfo, bool& hasWaiting)
+{
+    hasWaiting = false;
+    outInfo = WaitingAppointmentInfo();
+
+    Department* department = departmentManager.searchDepartment(departmentID);
+    if (department == nullptr || !triageManager.departmentExists(departmentID))
+    {
+        return false;
+    }
+
+    TriageEntry entry;
+    bool retrieved = removeEntry
+        ? triageManager.extractNextAppointment(departmentID, entry)
+        : triageManager.peekNextAppointment(departmentID, entry);
+
+    if (!retrieved)
+    {
+        return true;
+    }
+
+    hasWaiting = true;
+    outInfo = buildWaitingAppointmentInfo(entry, departmentID, department->getName());
+    return true;
+}
+
+bool HospitalSystem::getRoutineWaitingList(int departmentID, vector<WaitingAppointmentInfo>& outList)
+{
+    return getWaitingListByPriority(departmentID, Priority::Routine, outList);
+}
+
+bool HospitalSystem::getUrgentWaitingList(int departmentID, vector<WaitingAppointmentInfo>& outList)
+{
+    return getWaitingListByPriority(departmentID, Priority::Urgent, outList);
+}
+
+bool HospitalSystem::peekNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting)
+{
+    return retrieveNextWaitingAppointment(departmentID, false, outInfo, hasWaiting);
+}
+
+bool HospitalSystem::extractNextWaitingAppointment(int departmentID, WaitingAppointmentInfo& outInfo, bool& hasWaiting)
+{
+    return retrieveNextWaitingAppointment(departmentID, true, outInfo, hasWaiting);
+}
+
 // Display the waiting lists of a department
 bool HospitalSystem::displayWaitingLists(int departmentID) const
 {
