@@ -195,6 +195,26 @@ void HospitalSystem::displayDepartmentDoctors(int departmentID) {
     departmentManager.displayDepartmentDoctors(departmentID);
 }
 
+bool HospitalSystem::addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID) {
+    return departmentManager.addDepartmentConnection(sourceDepartmentID, destinationDepartmentID);
+}
+
+bool HospitalSystem::removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID) {
+    return departmentManager.removeDepartmentConnection(sourceDepartmentID, destinationDepartmentID);
+}
+
+void HospitalSystem::displayDepartmentGraph() const {
+    departmentManager.displayDepartmentGraph();
+}
+
+vector<int> HospitalSystem::getDepartmentBFS(int startDepartmentID) const {
+    return departmentManager.getDepartmentBFS(startDepartmentID);
+}
+
+vector<int> HospitalSystem::getDepartmentDFS(int startDepartmentID) const {
+    return departmentManager.getDepartmentDFS(startDepartmentID);
+}
+
 // ---------------- DOCTOR OPERATIONS ----------------
 
 int HospitalSystem::registerDoctor(int departmentID, const string& name, const string& phone, const string& specialization, bool availability) {
