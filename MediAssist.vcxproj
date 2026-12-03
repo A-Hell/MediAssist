@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -149,6 +149,8 @@
   <ItemGroup>
     <ClCompile Include="Interface\CLI .cpp" />
     <ClCompile Include="Interface\GUI .cpp" />
+    <ClCompile Include="Interface\GUI\MainWindow.cpp" />
+    <ClCompile Include="Interface\GUI\ThemeManager.cpp" />
     <ClCompile Include="main.cpp">
       <DynamicSource Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">input</DynamicSource>
       <QtMocFileName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(Filename).moc</QtMocFileName>
@@ -173,6 +175,8 @@
     <ClInclude Include="Common.h" />
     <ClInclude Include="Interface\CLI.h" />
     <ClInclude Include="Interface\GUI.h" />
+    <QtMoc Include="Interface\GUI\MainWindow.h" />
+    <ClInclude Include="Interface\GUI\ThemeManager.h" />
     <ClInclude Include="Managers\AppointmentManager.h" />
     <ClInclude Include="Managers\DepartmentManager.h" />
     <ClInclude Include="Managers\DoctorManager.h" />
@@ -189,6 +193,9 @@
     <ClInclude Include="Structures\Graph.h" />
     <ClInclude Include="Structures\HashTable.h" />
     <ClInclude Include="Structures\Heap.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="Interface\GUI\Assets\resources.qrc" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="Data\appointments.txt" />

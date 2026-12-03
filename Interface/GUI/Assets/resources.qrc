@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/assets">
+        <file alias="mediassist-app-icon-navy-1024.png">mediassist-app-icon-navy-1024.png</file>
+        <file alias="mediassist-app-icon-white-1024.png">mediassist-app-icon-white-1024.png</file>
+        <file alias="mediassist-lockup-white.png">mediassist-lockup-white.png</file>
+        <file alias="mediassist-lockup-navy.png">mediassist-lockup-navy.png</file>
+        <file alias="mediassist-symbol-white.png">mediassist-symbol-white.png</file>
+        <file alias="mediassist-symbol-navy.png">mediassist-symbol-navy.png</file>
+    </qresource>
+</RCC>

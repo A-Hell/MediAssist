@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -78,6 +78,12 @@
     <ClCompile Include="Interface\GUI .cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
+    <ClCompile Include="Interface\GUI\MainWindow.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\GUI\ThemeManager.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
     <ClCompile Include="triage.txt">
       <Filter>Resource Files\Data</Filter>
     </ClCompile>
@@ -116,6 +122,12 @@
     <ClInclude Include="Interface\GUI.h">
       <Filter>Header Files\Interface</Filter>
     </ClInclude>
+    <QtMoc Include="Interface\GUI\MainWindow.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
+    <ClInclude Include="Interface\GUI\ThemeManager.h">
+      <Filter>Header Files\Interface</Filter>
+    </ClInclude>
     <ClInclude Include="Structures\HashTable.h">
       <Filter>Header Files\Structures</Filter>
     </ClInclude>
@@ -140,6 +152,11 @@
     <ClInclude Include="Models\Symptoms.h">
       <Filter>Header Files\Models</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="Interface\GUI\Assets\resources.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
   </ItemGroup>
   <ItemGroup>
     <Text Include="Data\appointments.txt">
