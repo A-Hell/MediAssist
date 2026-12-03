@@ -1,9 +1,11 @@
 #include "AppointmentsPage.h"
+#include "AppointmentsCalendarWidget.h"
 
 #include <algorithm>
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QButtonGroup>
 #include <QColor>
 #include <QComboBox>
 #include <QDialog>
@@ -21,6 +23,7 @@
 #include <QModelIndex>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QStackedWidget>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTextEdit>
@@ -489,6 +492,9 @@ public:
 AppointmentsPage::AppointmentsPage(HospitalSystem& hospital, QWidget* parent)
     : QWidget(parent)
     , m_hospital(hospital)
+    , m_viewModeGroup(nullptr)
+    , m_viewStack(nullptr)
+    , m_calendarWidget(nullptr)
     , m_searchInput(nullptr)
     , m_statusFilter(nullptr)
     , m_countLabel(nullptr)
@@ -511,8 +517,45 @@ void AppointmentsPage::setupUi()
 
     QFrame* toolbarCard = new QFrame(this);
     toolbarCard->setObjectName(QStringLiteral("sectionCard"));
-    QHBoxLayout* toolbarLayout = new QHBoxLayout(toolbarCard);
-    toolbarLayout->setContentsMargins(20, 14, 20, 14);
+    QVBoxLayout* toolbarOuter = new QVBoxLayout(toolbarCard);
+    toolbarOuter->setContentsMargins(20, 14, 20, 14);
+    toolbarOuter->setSpacing(10);
+
+    // Row 1: List | Calendar toggle + Book Appointment
+    QHBoxLayout* topRow = new QHBoxLayout();
+    topRow->setSpacing(10);
+
+    m_viewModeGroup = new QButtonGroup(this);
+    m_viewModeGroup->setExclusive(true);
+
+    QPushButton* listTab = new QPushButton(QStringLiteral("List"), toolbarCard);
+    listTab->setObjectName(QStringLiteral("deptTabButton"));
+    listTab->setCheckable(true);
+    listTab->setChecked(true);
+    listTab->setCursor(Qt::PointingHandCursor);
+    m_viewModeGroup->addButton(listTab, 0);
+    topRow->addWidget(listTab);
+
+    QPushButton* calTab = new QPushButton(QStringLiteral("Calendar"), toolbarCard);
+    calTab->setObjectName(QStringLiteral("deptTabButton"));
+    calTab->setCheckable(true);
+    calTab->setCursor(Qt::PointingHandCursor);
+    m_viewModeGroup->addButton(calTab, 1);
+    topRow->addWidget(calTab);
+
+    connect(m_viewModeGroup, &QButtonGroup::idClicked, this, &AppointmentsPage::onViewModeChanged);
+
+    topRow->addStretch(1);
+
+    m_bookButton = new QPushButton(QStringLiteral("Book Appointment"), toolbarCard);
+    m_bookButton->setCursor(Qt::PointingHandCursor);
+    connect(m_bookButton, &QPushButton::clicked, this, &AppointmentsPage::onBookAppointment);
+    topRow->addWidget(m_bookButton);
+
+    toolbarOuter->addLayout(topRow);
+
+    // Row 2: List search, filter, count, and row actions
+    QHBoxLayout* toolbarLayout = new QHBoxLayout();
     toolbarLayout->setSpacing(10);
 
     m_searchInput = new QLineEdit(toolbarCard);
@@ -539,11 +582,6 @@ void AppointmentsPage::setupUi()
     toolbarLayout->addWidget(m_countLabel);
 
     toolbarLayout->addSpacing(6);
-
-    m_bookButton = new QPushButton(QStringLiteral("Book Appointment"), toolbarCard);
-    m_bookButton->setCursor(Qt::PointingHandCursor);
-    connect(m_bookButton, &QPushButton::clicked, this, &AppointmentsPage::onBookAppointment);
-    toolbarLayout->addWidget(m_bookButton);
 
     m_editButton = new QPushButton(QStringLiteral("Edit"), toolbarCard);
     m_editButton->setProperty("variant", QStringLiteral("secondary"));
@@ -573,6 +611,7 @@ void AppointmentsPage::setupUi()
     connect(m_cancelButton, &QPushButton::clicked, this, &AppointmentsPage::onCancelAppointment);
     toolbarLayout->addWidget(m_cancelButton);
 
+    toolbarOuter->addLayout(toolbarLayout);
     rootLayout->addWidget(toolbarCard);
 
     QFrame* tableCard = new QFrame(this);
@@ -625,7 +664,20 @@ void AppointmentsPage::setupUi()
     connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { onViewDetails(); });
 
     tableLayout->addWidget(m_table);
-    rootLayout->addWidget(tableCard, 1);
+
+    QFrame* calendarCard = new QFrame(this);
+    calendarCard->setObjectName(QStringLiteral("sectionCard"));
+    QVBoxLayout* calendarLayout = new QVBoxLayout(calendarCard);
+    calendarLayout->setContentsMargins(20, 16, 20, 16);
+
+    m_calendarWidget = new AppointmentsCalendarWidget(m_hospital, calendarCard);
+    connect(m_calendarWidget, &AppointmentsCalendarWidget::appointmentClicked, this, &AppointmentsPage::openAppointmentDetails);
+    calendarLayout->addWidget(m_calendarWidget, 1);
+
+    m_viewStack = new QStackedWidget(this);
+    m_viewStack->addWidget(tableCard);
+    m_viewStack->addWidget(calendarCard);
+    rootLayout->addWidget(m_viewStack, 1);
 }
 
 bool AppointmentsPage::eventFilter(QObject* watched, QEvent* event)
@@ -730,6 +782,33 @@ void AppointmentsPage::refresh()
 
     applyFilter();
     onSelectionChanged();
+
+    if (m_calendarWidget)
+    {
+        m_calendarWidget->refresh();
+    }
+}
+
+void AppointmentsPage::onViewModeChanged(int mode)
+{
+    if (m_viewStack)
+    {
+        m_viewStack->setCurrentIndex(mode);
+    }
+
+    const bool isList = (mode == 0);
+    m_searchInput->setVisible(isList);
+    m_statusFilter->setVisible(isList);
+    m_countLabel->setVisible(isList);
+    m_editButton->setVisible(isList);
+    m_checkInButton->setVisible(isList);
+    m_detailsButton->setVisible(isList);
+    m_cancelButton->setVisible(isList);
+
+    if (!isList && m_calendarWidget)
+    {
+        m_calendarWidget->refresh();
+    }
 }
 
 void AppointmentsPage::applyFilter()
@@ -949,13 +1028,17 @@ void AppointmentsPage::onCheckInAppointment()
 
 void AppointmentsPage::onViewDetails()
 {
-    int apptId = selectedAppointmentId();
-    if (apptId <= 0)
+    openAppointmentDetails(selectedAppointmentId());
+}
+
+void AppointmentsPage::openAppointmentDetails(int appointmentId)
+{
+    if (appointmentId <= 0)
     {
         return;
     }
 
-    const Appointment* appt = m_hospital.findAppointment(apptId);
+    const Appointment* appt = m_hospital.findAppointment(appointmentId);
     if (!appt)
     {
         refresh();

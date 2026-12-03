@@ -149,6 +149,7 @@
   <ItemGroup>
     <ClCompile Include="Interface\CLI .cpp" />
     <ClCompile Include="Interface\GUI .cpp" />
+    <ClCompile Include="Interface\GUI\AppointmentsCalendarWidget.cpp" />
     <ClCompile Include="Interface\GUI\AppointmentsPage.cpp" />
     <ClCompile Include="Interface\GUI\DataVisualizationPage.cpp" />
     <ClCompile Include="Interface\GUI\DepartmentsPage.cpp" />
@@ -183,6 +184,7 @@
     <ClInclude Include="Common.h" />
     <ClInclude Include="Interface\CLI.h" />
     <ClInclude Include="Interface\GUI.h" />
+    <QtMoc Include="Interface\GUI\AppointmentsCalendarWidget.h" />
     <QtMoc Include="Interface\GUI\AppointmentsPage.h" />
     <QtMoc Include="Interface\GUI\DataVisualizationPage.h" />
     <QtMoc Include="Interface\GUI\DepartmentsPage.h" />

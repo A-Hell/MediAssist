@@ -2,11 +2,14 @@
 
 #include <QWidget>
 
+class AppointmentsCalendarWidget;
+class QButtonGroup;
 class QComboBox;
 class QEvent;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QStackedWidget;
 class QTableWidget;
 class HospitalSystem;
 
@@ -29,6 +32,7 @@ public slots:
 private slots:
     void onFilterChanged();
     void onSelectionChanged();
+    void onViewModeChanged(int mode);
     void onEditAppointment();
     void onCheckInAppointment();
     void onViewDetails();
@@ -37,10 +41,14 @@ private slots:
 private:
     void setupUi();
     void applyFilter();
+    void openAppointmentDetails(int appointmentId);
     int selectedAppointmentId() const;
     QString selectedAppointmentStatus() const;
 
     HospitalSystem& m_hospital;
+    QButtonGroup* m_viewModeGroup;
+    QStackedWidget* m_viewStack;
+    AppointmentsCalendarWidget* m_calendarWidget;
     QLineEdit* m_searchInput;
     QComboBox* m_statusFilter;
     QLabel* m_countLabel;
