@@ -1,5 +1,6 @@
 #include "HospitalSystem.h"
 #include "../Storage/FileManager.h"
+#include <fstream>
 // ---------------- PATIENT OPERATIONS ----------------
 
 int HospitalSystem::registerPatient(string name, int age, string gender, string phone, string address, double height, double weight)
@@ -139,6 +140,7 @@ bool HospitalSystem::removeDepartment(int departmentID)
         return false;
     }
 
+    FileManager::saveDepartmentConnections(departmentManager);
     return true;
 }
 
@@ -196,11 +198,19 @@ void HospitalSystem::displayDepartmentDoctors(int departmentID) {
 }
 
 bool HospitalSystem::addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID) {
-    return departmentManager.addDepartmentConnection(sourceDepartmentID, destinationDepartmentID);
+    if (!departmentManager.addDepartmentConnection(sourceDepartmentID, destinationDepartmentID)) {
+        return false;
+    }
+
+    return FileManager::saveDepartmentConnections(departmentManager);
 }
 
 bool HospitalSystem::removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID) {
-    return departmentManager.removeDepartmentConnection(sourceDepartmentID, destinationDepartmentID);
+    if (!departmentManager.removeDepartmentConnection(sourceDepartmentID, destinationDepartmentID)) {
+        return false;
+    }
+
+    return FileManager::saveDepartmentConnections(departmentManager);
 }
 
 void HospitalSystem::displayDepartmentGraph() const {
@@ -1021,7 +1031,81 @@ bool HospitalSystem::saveHospitalData()
 
 bool HospitalSystem::loadHospitalData()
 {
-    return FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager);
+    ifstream connectionsCheck("Data/department_connections.txt");
+    bool connectionsFileExists = connectionsCheck.is_open();
+    connectionsCheck.close();
+
+    if (!FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager))
+    {
+        return false;
+    }
+
+    // Ensure all six base departments exist without duplicating or altering IDs 1-4
+    bool departmentsAdded = false;
+    if (!departmentManager.departmentExists(1))
+    {
+        createDepartment("Cardiology", "Heart-related treatments and procedures.", "Building A, Floor 2");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(2))
+    {
+        createDepartment("Respiratory", "Treatment of lung and breathing disorders.", "Building B, Floor 1");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(3))
+    {
+        createDepartment("Gastroenterology", "Treatment of digestive system disorders.", "Building C, Floor 1");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(4))
+    {
+        createDepartment("Orthopedics", "Treatment of bones, joints, and muscles.", "Building D, Floor 2");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(5))
+    {
+        createDepartment("Emergency", "Emergency and trauma care.", "Building E, Floor 1");
+        departmentsAdded = true;
+    }
+    if (!departmentManager.departmentExists(6))
+    {
+        createDepartment("General Medicine", "Primary and general medical care.", "Building F, Floor 1");
+        departmentsAdded = true;
+    }
+
+    if (departmentsAdded)
+    {
+        FileManager::saveDepartments(departmentManager);
+        FileManager::saveTriage(triageManager);
+    }
+
+    // Seed the 12 default directed connections only when the connections file does not exist
+    if (!connectionsFileExists)
+    {
+        const pair<int, int> defaultConnections[] = {
+            { 1, 2 },
+            { 1, 5 },
+            { 2, 3 },
+            { 2, 6 },
+            { 3, 4 },
+            { 3, 1 },
+            { 4, 5 },
+            { 4, 6 },
+            { 5, 1 },
+            { 5, 6 },
+            { 6, 2 },
+            { 6, 4 }
+        };
+
+        for (size_t i = 0; i < 12; i++)
+        {
+            departmentManager.addDepartmentConnection(defaultConnections[i].first, defaultConnections[i].second);
+        }
+
+        FileManager::saveDepartmentConnections(departmentManager);
+    }
+
+    return true;
 }
 
 void HospitalSystem::displayReportsAndStatistics()

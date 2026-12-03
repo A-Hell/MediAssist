@@ -2,6 +2,9 @@
 
 #include "../Common.h"
 
+class FileManager;
+class DepartmentManager;
+
 class Graph
 {
 private:
@@ -12,6 +15,9 @@ private:
     };
 
     vector<Vertex> adjacencyList;
+
+    friend class FileManager;
+    friend class DepartmentManager;
 
     int findVertexIndex(int id) const
     {

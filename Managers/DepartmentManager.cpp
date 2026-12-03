@@ -2,11 +2,24 @@
 
 void DepartmentManager::rebuildDepartmentGraph()
 {
-	departmentGraph = Graph();
+	Graph rebuiltGraph;
 	for (size_t i = 0; i < departments.size(); i++)
 	{
-		departmentGraph.addVertex(departments[i].getDepartmentId());
+		rebuiltGraph.addVertex(departments[i].getDepartmentId());
 	}
+
+	// Preserve existing valid edges between surviving department vertices
+	for (size_t i = 0; i < departmentGraph.adjacencyList.size(); i++)
+	{
+		int sourceID = departmentGraph.adjacencyList[i].id;
+		const vector<int>& neighbors = departmentGraph.adjacencyList[i].neighbors;
+		for (size_t j = 0; j < neighbors.size(); j++)
+		{
+			rebuiltGraph.addEdge(sourceID, neighbors[j]);
+		}
+	}
+
+	departmentGraph = rebuiltGraph;
 }
 
 int DepartmentManager::createDepartment(const string& name, const string& description, const string& location)

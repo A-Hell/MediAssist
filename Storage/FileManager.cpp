@@ -1057,6 +1057,112 @@ bool FileManager::loadTriage(TriageManager& triageManager, const string& filenam
 
 // ---------------- SAVE AND LOAD ALL HOSPITAL DATA ----------------
 
+// Save all directed department connections to file
+bool FileManager::saveDepartmentConnections(const DepartmentManager& departmentManager, const string& filename)
+{
+    ofstream file(filename);
+
+    if (!file.is_open())
+    {
+        return false;
+    }
+
+    int connectionCount = 0;
+    const auto& adjacencyList = departmentManager.departmentGraph.adjacencyList;
+
+    for (size_t i = 0; i < adjacencyList.size(); i++)
+    {
+        connectionCount += static_cast<int>(adjacencyList[i].neighbors.size());
+    }
+
+    file << "MEDIASSIST_DEPARTMENT_CONNECTIONS_V1" << endl;
+    file << "ConnectionCount " << connectionCount << endl;
+
+    for (size_t i = 0; i < adjacencyList.size(); i++)
+    {
+        int sourceID = adjacencyList[i].id;
+        const vector<int>& neighbors = adjacencyList[i].neighbors;
+
+        for (size_t j = 0; j < neighbors.size(); j++)
+        {
+            file << endl;
+            file << "Connection " << sourceID << " " << neighbors[j] << endl;
+        }
+    }
+
+    file.close();
+    return !file.fail();
+}
+
+
+// Load all directed department connections from file
+bool FileManager::loadDepartmentConnections(DepartmentManager& departmentManager, const string& filename)
+{
+    ifstream file(filename);
+
+    if (!file.is_open())
+    {
+        return false;
+    }
+
+    string header, label;
+    int count;
+
+    if (!(file >> header))
+    {
+        if (file.eof() && !file.bad())
+        {
+            departmentManager.departmentGraph = Graph();
+            departmentManager.rebuildDepartmentGraph();
+            return true;
+        }
+
+        return false;
+    }
+
+    if (header != "MEDIASSIST_DEPARTMENT_CONNECTIONS_V1")
+    {
+        return false;
+    }
+
+    if (!(file >> label >> count) || label != "ConnectionCount" || count < 0)
+    {
+        return false;
+    }
+
+    vector<pair<int, int>> loadedConnections;
+
+    for (int i = 0; i < count; i++)
+    {
+        int sourceID, destinationID;
+
+        if (!(file >> label >> sourceID >> destinationID) || label != "Connection" || sourceID <= 0 || destinationID <= 0)
+        {
+            return false;
+        }
+
+        loadedConnections.push_back({ sourceID, destinationID });
+    }
+
+    departmentManager.departmentGraph = Graph();
+    departmentManager.rebuildDepartmentGraph();
+
+    for (size_t i = 0; i < loadedConnections.size(); i++)
+    {
+        int sourceID = loadedConnections[i].first;
+        int destinationID = loadedConnections[i].second;
+
+        // Ignore connections referencing nonexistent departments
+        if (departmentManager.departmentExists(sourceID) && departmentManager.departmentExists(destinationID))
+        {
+            departmentManager.departmentGraph.addEdge(sourceID, destinationID);
+        }
+    }
+
+    return true;
+}
+
+
 // Save all patients, departments, doctors, appointments and waiting lists
 bool FileManager::saveAll(const PatientManager& patientManager, const DepartmentManager& departmentManager, const DoctorManager& doctorManager, const AppointmentManager& appointmentManager, const TriageManager& triageManager)
 {
@@ -1066,6 +1172,11 @@ bool FileManager::saveAll(const PatientManager& patientManager, const Department
     }
 
     if (!saveDepartments(departmentManager))
+    {
+        return false;
+    }
+
+    if (!saveDepartmentConnections(departmentManager))
     {
         return false;
     }
@@ -1111,6 +1222,21 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
     bool triageLoaded = loadTriage(tempTriage);
 
     if (!patientsLoaded || !departmentsLoaded || !doctorsLoaded || !appointmentsLoaded || !triageLoaded)
+    {
+        Patient::counter = oldPatientCounter;
+        Department::counter = oldDepartmentCounter;
+        Doctor::counter = oldDoctorCounter;
+        Appointment::counter = oldAppointmentCounter;
+        MaxHeap::arrivalCounter = oldArrivalCounter;
+
+        return false;
+    }
+
+    ifstream connectionsFile("Data/department_connections.txt");
+    bool connectionsFileExists = connectionsFile.is_open();
+    connectionsFile.close();
+
+    if (connectionsFileExists && !loadDepartmentConnections(tempDepartments))
     {
         Patient::counter = oldPatientCounter;
         Department::counter = oldDepartmentCounter;
@@ -1443,6 +1569,7 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
     swap(patientManager.patientTable.size, tempPatients.patientTable.size);
 
     departmentManager.departments.swap(tempDepartments.departments);
+    swap(departmentManager.departmentGraph, tempDepartments.departmentGraph);
     departmentManager.rebuildDepartmentGraph();
     doctorManager.doctors.swap(tempDoctors.doctors);
 
