@@ -13,6 +13,7 @@ class QStackedWidget;
 class QWidget;
 class HospitalSystem;
 class AppointmentsPage;
+class DataVisualizationPage;
 class DepartmentsPage;
 class DoctorsPage;
 class OverviewPage;
@@ -57,6 +58,7 @@ private:
     DoctorsPage* m_doctorsPage;
     DepartmentsPage* m_departmentsPage;
     ReportsPage* m_reportsPage;
+    DataVisualizationPage* m_dataVizPage;
     TriagePage* m_triagePage;
     QLabel* m_pageTitleLabel;
     QLabel* m_pageSubtitleLabel;

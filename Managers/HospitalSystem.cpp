@@ -293,10 +293,6 @@ bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID) {
         return false;
     }
 
-    if (appointmentManager.hasAssignedAppointments(doctorID)) {
-        return false;
-    }
-
     if (doctor->getDepartmentId() == newDepartmentID) {
         return false;
     }
@@ -1286,4 +1282,24 @@ void HospitalSystem::displayReportsAndStatistics()
     }
 
     cout << "\n" << BOLD + CYAN << "============================================================" << RESET << "\n";
+}
+
+vector<vector<Patient>> HospitalSystem::getPatientHashBuckets() const
+{
+    return patientManager.getHashBuckets();
+}
+
+int HospitalSystem::getPatientHashCapacity() const
+{
+    return patientManager.getHashCapacity();
+}
+
+vector<BST::NodeSnapshot> HospitalSystem::getAppointmentBstSnapshot() const
+{
+    return appointmentManager.getTreeSnapshot();
+}
+
+bool HospitalSystem::getUrgentHeapArray(int departmentID, vector<TriageEntry>& outEntries) const
+{
+    return triageManager.getUrgentHeapArray(departmentID, outEntries);
 }

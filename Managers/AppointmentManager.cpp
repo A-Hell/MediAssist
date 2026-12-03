@@ -334,5 +334,10 @@ vector<Appointment> AppointmentManager::getAllAppointments() const
 	return appointmentTree.getAllAppointments();
 }
 
+vector<BST::NodeSnapshot> AppointmentManager::getTreeSnapshot() const
+{
+	return appointmentTree.getTreeSnapshot();
+}
+
 void AppointmentManager::displayAppointments()
 { appointmentTree.display(); }

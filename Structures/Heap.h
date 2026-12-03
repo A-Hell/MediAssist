@@ -214,6 +214,16 @@ public:
 		return entries;
 	}
 
+	// Returns the raw internal heap array [0..size-1] for structure visualization
+	vector<Entry> getHeapArray() const
+	{
+		vector<Entry> entries;
+		entries.reserve(size);
+		for (int i = 0; i < size; ++i)
+			entries.push_back({ heap[i].appointmentID, heap[i].triageScore, heap[i].arrivalNumber });
+		return entries;
+	}
+
 	void display() const
 	{
 		cout << "Max Heap (AppointmentID, TriageScore, ArrivalNumber): " << endl;

@@ -39,6 +39,7 @@ public:
     bool hasAppointmentsForPatient(int patientID) const;
     vector<Appointment> getAppointmentsByPatientID(int patientID) const;
     vector<Appointment> getAllAppointments() const;
+    vector<BST::NodeSnapshot> getTreeSnapshot() const;
 
     void displayAppointments(); 
 };

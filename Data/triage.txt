@@ -1,6 +1,6 @@
 MEDIASSIST_TRIAGE_V1
 DepartmentCount 6
-ArrivalCounter 7
+ArrivalCounter 12
 
 DepartmentID 6
 RoutineCount 1
@@ -28,7 +28,15 @@ UrgentCount 1
 UrgentAppointment 8 12 4
 
 DepartmentID 1
-RoutineCount 1
+RoutineCount 4
 RoutineAppointment 7 5
-UrgentCount 1
+RoutineAppointment 21 4
+RoutineAppointment 22 5
+RoutineAppointment 23 5
+UrgentCount 6
+UrgentAppointment 16 13 7
+UrgentAppointment 17 12 8
 UrgentAppointment 6 10 3
+UrgentAppointment 19 9 10
+UrgentAppointment 20 9 11
+UrgentAppointment 18 10 9

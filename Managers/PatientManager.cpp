@@ -160,3 +160,13 @@ vector<Patient> PatientManager::getAllPatients() const
 {
     return patientTable.getAllPatients();
 }
+
+vector<vector<Patient>> PatientManager::getHashBuckets() const
+{
+    return patientTable.getBuckets();
+}
+
+int PatientManager::getHashCapacity() const
+{
+    return patientTable.getCapacity();
+}

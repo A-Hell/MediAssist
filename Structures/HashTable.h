@@ -305,6 +305,26 @@ public:
         return patients;
     }
 
+    vector<vector<Patient>> getBuckets() const
+    {
+        vector<vector<Patient>> buckets(capacity);
+        for (int i = 0; i < capacity; i++)
+        {
+            Node* current = table[i];
+            while (current != NULL)
+            {
+                buckets[i].push_back(current->patient);
+                current = current->next;
+            }
+        }
+        return buckets;
+    }
+
+    int getCapacity() const
+    {
+        return capacity;
+    }
+
     int getSize() const
     {
         return size;

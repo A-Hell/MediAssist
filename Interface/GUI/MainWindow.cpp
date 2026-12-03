@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "AppointmentsPage.h"
+#include "DataVisualizationPage.h"
 #include "DepartmentsPage.h"
 #include "DoctorsPage.h"
 #include "OverviewPage.h"
@@ -33,6 +34,7 @@ MainWindow::MainWindow(HospitalSystem& hospital, QWidget* parent)
     , m_doctorsPage(nullptr)
     , m_departmentsPage(nullptr)
     , m_reportsPage(nullptr)
+    , m_dataVizPage(nullptr)
     , m_triagePage(nullptr)
     , m_pageTitleLabel(nullptr)
     , m_pageSubtitleLabel(nullptr)
@@ -75,6 +77,11 @@ MainWindow::MainWindow(HospitalSystem& hospital, QWidget* parent)
             QStringLiteral("Reports"),
             QStringLiteral("Operational Reports & Statistics"),
             QStringLiteral("Workspace for appointment breakdowns, waiting list statistics, and department workload summaries.")
+        },
+        {
+            QStringLiteral("Data Visualization"),
+            QStringLiteral("Core DSA Structures & Live Memory Topology"),
+            QStringLiteral("Visual inspection of the Hash Table, Appointment BST, Urgent Max-Heap, Routine FIFO Queue, and Referral Graph.")
         }
     };
 
@@ -175,6 +182,11 @@ void MainWindow::setupUi()
             m_reportsPage = new ReportsPage(m_hospital, m_stackedWidget);
             m_stackedWidget->addWidget(m_reportsPage);
         }
+        else if (i == 7)
+        {
+            m_dataVizPage = new DataVisualizationPage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_dataVizPage);
+        }
         else
         {
             m_stackedWidget->addWidget(createPlaceholderPage(m_navItems[i]));
@@ -237,7 +249,8 @@ QWidget* MainWindow::createSidebar(const QVector<NavItem>& items)
     m_navGroup = new QButtonGroup(this);
     m_navGroup->setExclusive(true);
 
-    for (int i = 0; i < items.size(); ++i)
+    const int coreNavCount = std::min(7, static_cast<int>(items.size()));
+    for (int i = 0; i < coreNavCount; ++i)
     {
         // Escape '&' so QPushButton displays a literal ampersand rather than a mnemonic shortcut
         QString buttonLabel = items[i].title;
@@ -252,9 +265,35 @@ QWidget* MainWindow::createSidebar(const QVector<NavItem>& items)
         sidebarLayout->addWidget(button);
     }
 
-    connect(m_navGroup, &QButtonGroup::idClicked, this, &MainWindow::onNavigationClicked);
-
     sidebarLayout->addStretch(1);
+
+    if (items.size() > 7)
+    {
+        QFrame* vizDivider = new QFrame(sidebar);
+        vizDivider->setObjectName(QStringLiteral("sidebarDivider"));
+        vizDivider->setFrameShape(QFrame::HLine);
+        sidebarLayout->addWidget(vizDivider);
+
+        sidebarLayout->addSpacing(8);
+
+        QLabel* vizSectionLabel = new QLabel(QStringLiteral("DATA VISUALIZATION"), sidebar);
+        vizSectionLabel->setObjectName(QStringLiteral("sidebarSectionLabel"));
+        sidebarLayout->addWidget(vizSectionLabel);
+
+        sidebarLayout->addSpacing(4);
+
+        QPushButton* vizButton = new QPushButton(QStringLiteral("Core DSA Models"), sidebar);
+        vizButton->setObjectName(QStringLiteral("navButton"));
+        vizButton->setCheckable(true);
+        vizButton->setCursor(Qt::PointingHandCursor);
+        vizButton->setMinimumHeight(40);
+        m_navGroup->addButton(vizButton, 7);
+        sidebarLayout->addWidget(vizButton);
+
+        sidebarLayout->addSpacing(10);
+    }
+
+    connect(m_navGroup, &QButtonGroup::idClicked, this, &MainWindow::onNavigationClicked);
 
     QLabel* footerLabel = new QLabel(QStringLiteral("Clinical Desktop Shell"), sidebar);
     footerLabel->setObjectName(QStringLiteral("sidebarFooter"));
@@ -400,6 +439,10 @@ void MainWindow::selectPage(int index)
     {
         m_reportsPage->refresh();
     }
+    else if (index == 7 && m_dataVizPage)
+    {
+        m_dataVizPage->refresh();
+    }
 }
 
 void MainWindow::onNavigationClicked(int index)
@@ -436,5 +479,9 @@ void MainWindow::onThemeToggled()
     else if (m_stackedWidget && m_stackedWidget->currentIndex() == 6 && m_reportsPage)
     {
         m_reportsPage->refresh();
+    }
+    else if (m_stackedWidget && m_stackedWidget->currentIndex() == 7 && m_dataVizPage)
+    {
+        m_dataVizPage->refresh();
     }
 }

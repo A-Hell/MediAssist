@@ -11,6 +11,18 @@
 */
 class BST
 {
+public:
+	struct NodeSnapshot
+	{
+		int appointmentID;
+		string date;
+		string time;
+		string status;
+		int leftIndex;
+		int rightIndex;
+	};
+
+private:
 	struct Node
 	{
 		Appointment appointment;
@@ -185,6 +197,27 @@ class BST
 		collectAllAppointments(node->right, appointments);
 	}
 
+	int collectSnapshot(Node* node, vector<NodeSnapshot>& nodes) const
+	{
+		if (node == nullptr)
+			return -1;
+
+		int myIndex = static_cast<int>(nodes.size());
+		nodes.push_back({
+			node->appointment.getAppointmentID(),
+			node->appointment.getAppointmentDate(),
+			node->appointment.getAppointmentTime(),
+			node->appointment.getStatus(),
+			-1,
+			-1
+		});
+		int leftIdx = collectSnapshot(node->left, nodes);
+		int rightIdx = collectSnapshot(node->right, nodes);
+		nodes[myIndex].leftIndex = leftIdx;
+		nodes[myIndex].rightIndex = rightIdx;
+		return myIndex;
+	}
+
 	friend class FileManager;
 
 public:
@@ -302,6 +335,13 @@ public:
 	{
 		root = postOrderDelete(root);
 		cout << "All appointments have been deleted." << endl;
+	}
+
+	vector<NodeSnapshot> getTreeSnapshot() const
+	{
+		vector<NodeSnapshot> nodes;
+		collectSnapshot(root, nodes);
+		return nodes;
 	}
 
 	// Free memory allocated for the BST

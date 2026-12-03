@@ -549,24 +549,23 @@ bool FileManager::saveAppointments(const AppointmentManager& appointmentManager,
     }
 
     vector<BST::Node*> appointments;
-    vector<BST::Node*> stack;
 
-    BST::Node* current = appointmentManager.appointmentTree.root;
-
-    // Traverse the BST in chronological order
-    while (current != NULL || !stack.empty())
+    // Traverse the BST in level order (BFS) so reloading preserves the exact tree topology without skewing
+    if (appointmentManager.appointmentTree.root != NULL)
     {
-        while (current != NULL)
+        appointments.push_back(appointmentManager.appointmentTree.root);
+        for (size_t i = 0; i < appointments.size(); i++)
         {
-            stack.push_back(current);
-            current = current->left;
+            BST::Node* node = appointments[i];
+            if (node->left != NULL)
+            {
+                appointments.push_back(node->left);
+            }
+            if (node->right != NULL)
+            {
+                appointments.push_back(node->right);
+            }
         }
-
-        current = stack.back();
-        stack.pop_back();
-
-        appointments.push_back(current);
-        current = current->right;
     }
 
     file << "MEDIASSIST_APPOINTMENTS_V2" << endl;

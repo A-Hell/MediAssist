@@ -1,5 +1,5 @@
 MEDIASSIST_PATIENTS_V1
-PatientCount 8
+PatientCount 19
 
 PatientID 1
 Name "Armaghan Lodhi"
@@ -9,6 +9,24 @@ Phone "0325-7129493"
 Address "Ali Town"
 Height 180
 Weight 65
+
+PatientID 26
+Name "Saad Qamar"
+Age 31
+Gender "Male"
+Phone "0301-8844210"
+Address "Johar Town, Lahore"
+Height 175
+Weight 76
+
+PatientID 51
+Name "Hassan Raza"
+Age 44
+Gender "Male"
+Phone "0305-6120987"
+Address "Valancia Town, Lahore"
+Height 177
+Weight 81
 
 PatientID 2
 Name "Fatima"
@@ -28,6 +46,24 @@ Address "DHA Phase 11"
 Height 175
 Weight 75
 
+PatientID 28
+Name "Maham Raza"
+Age 26
+Gender "Female"
+Phone "0323-7711904"
+Address "Cavalry Ground, Lahore"
+Height 164
+Weight 57
+
+PatientID 53
+Name "Ayesha Tariq"
+Age 24
+Gender "Female"
+Phone "0344-3321098"
+Address "EME Society, Lahore"
+Height 159
+Weight 52
+
 PatientID 4
 Name "Hina Siddiqui"
 Age 34
@@ -45,6 +81,15 @@ Phone "0302-9941205"
 Address "Model Town, Lahore"
 Height 172
 Weight 82
+
+PatientID 30
+Name "Imran Siddique"
+Age 59
+Gender "Male"
+Phone "0336-5590123"
+Address "Askari X, Lahore"
+Height 171
+Weight 78
 
 PatientID 6
 Name "Sanaullah Malik"
@@ -72,3 +117,57 @@ Phone "0331-2847590"
 Address "Cantt, Lahore"
 Height 170
 Weight 74
+
+PatientID 11
+Name "Bilal Ahmed"
+Age 41
+Gender "Male"
+Phone "0304-5512890"
+Address "Model Town, Lahore"
+Height 176
+Weight 80
+
+PatientID 36
+Name "Sana Javed"
+Age 33
+Gender "Female"
+Phone "0312-9034112"
+Address "Garden Town, Lahore"
+Height 166
+Weight 60
+
+PatientID 13
+Name "Nadia Hussain"
+Age 29
+Gender "Female"
+Phone "0321-6678123"
+Address "Gulberg II, Lahore"
+Height 163
+Weight 58
+
+PatientID 15
+Name "Usama Tariq"
+Age 55
+Gender "Male"
+Phone "0333-4419876"
+Address "Wapda Town, Lahore"
+Height 174
+Weight 84
+
+PatientID 21
+Name "Amina Rashid"
+Age 37
+Gender "Female"
+Phone "0311-9988776"
+Address "DHA Phase 5, Lahore"
+Height 161
+Weight 56
+
+PatientID 23
+Name "Faisal Mahmood"
+Age 48
+Gender "Male"
+Phone "0345-2233445"
+Address "Bahria Town, Lahore"
+Height 179
+Weight 86

@@ -97,6 +97,9 @@ public:
     // Retrieves a department's urgent waiting list in priority order without modifying it.
     bool getUrgentWaitingList(int departmentID, vector<TriageEntry>& entries) const;
 
+    // Retrieves the raw internal MaxHeap array [0..size-1] for visualization.
+    bool getUrgentHeapArray(int departmentID, vector<TriageEntry>& entries) const;
+
     // Peeks at the next routine appointment without removing it.
     bool peekNextRoutineAppointment(int departmentID, TriageEntry& entry) const;
 

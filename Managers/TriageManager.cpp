@@ -470,6 +470,38 @@ bool TriageManager::getUrgentWaitingList(int departmentID, vector<TriageEntry>& 
 }
 
 
+// Retrieves the raw internal MaxHeap array [0..size-1] for visualization.
+bool TriageManager::getUrgentHeapArray(int departmentID, vector<TriageEntry>& entries) const
+{
+    entries.clear();
+
+    if (departmentID <= 0)
+    {
+        return false;
+    }
+
+    Node* department = findDepartment(departmentID);
+    if (department == NULL)
+    {
+        return false;
+    }
+
+    vector<MaxHeap::Entry> heapEntries = department->urgentHeap.getHeapArray();
+    entries.reserve(heapEntries.size());
+    for (size_t i = 0; i < heapEntries.size(); i++)
+    {
+        entries.push_back({
+            heapEntries[i].appointmentID,
+            heapEntries[i].triageScore,
+            heapEntries[i].arrivalNumber,
+            Priority::Urgent
+        });
+    }
+
+    return true;
+}
+
+
 // Peeks at the next routine appointment without removing it.
 bool TriageManager::peekNextRoutineAppointment(int departmentID, TriageEntry& entry) const
 {

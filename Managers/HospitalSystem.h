@@ -294,4 +294,11 @@ public:
     // ---------------- REPORTS AND STATISTICS ----------------
 
     void displayReportsAndStatistics();
+
+    // ---------------- DSA VISUALIZATION SNAPSHOTS ----------------
+
+    vector<vector<Patient>> getPatientHashBuckets() const;
+    int getPatientHashCapacity() const;
+    vector<BST::NodeSnapshot> getAppointmentBstSnapshot() const;
+    bool getUrgentHeapArray(int departmentID, vector<TriageEntry>& outEntries) const;
 };

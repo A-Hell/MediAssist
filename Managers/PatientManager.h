@@ -33,6 +33,8 @@ public:
     void displayPatients();
     int getTotalPatients() const;
     vector<Patient> getAllPatients() const;
+    vector<vector<Patient>> getHashBuckets() const;
+    int getHashCapacity() const;
 };
 
 #endif

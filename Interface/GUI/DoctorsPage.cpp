@@ -95,7 +95,6 @@ public:
             m_availabilityCombo->setCurrentIndex(existing->isAvailable() ? 0 : 1);
             if (m_hasActiveAssigned)
             {
-                m_departmentCombo->setEnabled(false);
                 m_availabilityCombo->setEnabled(false);
             }
         }
@@ -111,7 +110,7 @@ public:
         if (m_hasActiveAssigned)
         {
             QLabel* noteLabel = new QLabel(
-                QStringLiteral("Department and availability are locked while the doctor has an active Assigned consultation."),
+                QStringLiteral("Availability is locked to Unavailable while the doctor has an active Assigned consultation."),
                 this
             );
             noteLabel->setObjectName(QStringLiteral("cardNote"));
