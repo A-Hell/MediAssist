@@ -6,5 +6,9 @@
         <file alias="mediassist-lockup-navy.png">mediassist-lockup-navy.png</file>
         <file alias="mediassist-symbol-white.png">mediassist-symbol-white.png</file>
         <file alias="mediassist-symbol-navy.png">mediassist-symbol-navy.png</file>
+        <file alias="chevron-up-light.png">chevron-up-light.png</file>
+        <file alias="chevron-down-light.png">chevron-down-light.png</file>
+        <file alias="chevron-up-dark.png">chevron-up-dark.png</file>
+        <file alias="chevron-down-dark.png">chevron-down-dark.png</file>
     </qresource>
 </RCC>

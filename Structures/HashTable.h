@@ -287,6 +287,24 @@ public:
         delete[] table;
     }
 
+    vector<Patient> getAllPatients() const
+    {
+        vector<Patient> patients;
+        patients.reserve(size);
+
+        for (int i = 0; i < capacity; i++)
+        {
+            Node* current = table[i];
+            while (current != NULL)
+            {
+                patients.push_back(current->patient);
+                current = current->next;
+            }
+        }
+
+        return patients;
+    }
+
     int getSize() const
     {
         return size;

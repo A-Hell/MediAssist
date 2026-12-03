@@ -32,6 +32,7 @@ public:
     bool removePatient(int patientID);
     void displayPatients();
     int getTotalPatients() const;
+    vector<Patient> getAllPatients() const;
 };
 
 #endif

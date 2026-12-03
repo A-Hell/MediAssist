@@ -159,6 +159,7 @@ public:
 
     bool patientExists(int patientID);
     bool removePatient(int patientID);
+    vector<Patient> getAllPatients() const;
 
     void displayAllPatients();
 

@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "PatientsPage.h"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -20,6 +21,7 @@ MainWindow::MainWindow(HospitalSystem& hospital, QWidget* parent)
     , m_hospital(hospital)
     , m_navGroup(nullptr)
     , m_stackedWidget(nullptr)
+    , m_patientsPage(nullptr)
     , m_pageTitleLabel(nullptr)
     , m_pageSubtitleLabel(nullptr)
     , m_themeToggleButton(nullptr)
@@ -107,9 +109,17 @@ void MainWindow::setupUi()
     m_stackedWidget = new QStackedWidget(contentArea);
     m_stackedWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    for (const NavItem& item : m_navItems)
+    for (int i = 0; i < m_navItems.size(); ++i)
     {
-        m_stackedWidget->addWidget(createPlaceholderPage(item));
+        if (i == 1)
+        {
+            m_patientsPage = new PatientsPage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_patientsPage);
+        }
+        else
+        {
+            m_stackedWidget->addWidget(createPlaceholderPage(m_navItems[i]));
+        }
     }
 
     contentLayout->addWidget(m_stackedWidget);
@@ -302,6 +312,11 @@ void MainWindow::selectPage(int index)
     m_stackedWidget->setCurrentIndex(index);
     m_pageTitleLabel->setText(m_navItems[index].title);
     m_pageSubtitleLabel->setText(m_navItems[index].subtitle);
+
+    if (index == 1 && m_patientsPage)
+    {
+        m_patientsPage->refresh();
+    }
 }
 
 void MainWindow::onNavigationClicked(int index)

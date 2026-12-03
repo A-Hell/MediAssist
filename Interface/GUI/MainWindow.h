@@ -12,6 +12,7 @@ class QPushButton;
 class QStackedWidget;
 class QWidget;
 class HospitalSystem;
+class PatientsPage;
 
 class MainWindow : public QMainWindow
 {
@@ -44,6 +45,7 @@ private:
 
     QButtonGroup* m_navGroup;
     QStackedWidget* m_stackedWidget;
+    PatientsPage* m_patientsPage;
     QLabel* m_pageTitleLabel;
     QLabel* m_pageSubtitleLabel;
     QPushButton* m_themeToggleButton;

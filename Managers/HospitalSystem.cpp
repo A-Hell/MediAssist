@@ -66,6 +66,11 @@ void HospitalSystem::displayAllPatients()
     patientManager.displayPatients();
 }
 
+vector<Patient> HospitalSystem::getAllPatients() const
+{
+    return patientManager.getAllPatients();
+}
+
 bool HospitalSystem::patientExists(int patientID)
 {
     Patient* p = patientManager.searchPatient(patientID);

@@ -91,6 +91,9 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
     const QString surfaceBg = dark ? QStringLiteral("#1C2A39") : QStringLiteral("#FFFFFF");
     const QString surfaceAltBg = dark ? QStringLiteral("#233447") : QStringLiteral("#EEF3F8");
     const QString borderColor = dark ? QStringLiteral("#2B3D52") : QStringLiteral("#DCE4EC");
+    const QString dividerColor = dark ? QStringLiteral("#3A516B") : QStringLiteral("#CBD6E2");
+    const QString upArrowIcon = dark ? QStringLiteral(":/assets/chevron-up-dark.png") : QStringLiteral(":/assets/chevron-up-light.png");
+    const QString downArrowIcon = dark ? QStringLiteral(":/assets/chevron-down-dark.png") : QStringLiteral(":/assets/chevron-down-light.png");
 
     const QString textPrimary = dark ? QStringLiteral("#EDF2F7") : QStringLiteral("#17324D");
     const QString textSecondary = dark ? QStringLiteral("#9FB3C8") : QStringLiteral("#5B6E82");
@@ -249,8 +252,137 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             border-color: #962D2D;
         }
 
-        /* Placeholder Content Surface */
-        #placeholderCard {
+        QPushButton:disabled,
+        QPushButton[variant="secondary"]:disabled,
+        QPushButton[variant="destructive"]:disabled {
+            background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_SECONDARY}};
+            border-color: {{BORDER}};
+        }
+
+        /* Dialogs & Inputs */
+        QDialog, QMessageBox {
+            background-color: {{SURFACE_BG}};
+        }
+
+        QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit {
+            background-color: {{SURFACE_BG}};
+            color: {{TEXT_PRIMARY}};
+            border: 1px solid {{BORDER}};
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 13px;
+        }
+
+        QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+            border-color: {{TEAL}};
+        }
+
+        QSpinBox, QDoubleSpinBox {
+            padding-right: 28px;
+        }
+
+        QSpinBox::up-button, QDoubleSpinBox::up-button {
+            subcontrol-origin: border;
+            subcontrol-position: top right;
+            width: 24px;
+            background-color: {{SURFACE_ALT_BG}};
+            border-left: 1px solid {{DIVIDER}};
+            border-bottom: 1px solid {{DIVIDER}};
+            border-top-right-radius: 7px;
+        }
+
+        QSpinBox::down-button, QDoubleSpinBox::down-button {
+            subcontrol-origin: border;
+            subcontrol-position: bottom right;
+            width: 24px;
+            background-color: {{SURFACE_ALT_BG}};
+            border-left: 1px solid {{DIVIDER}};
+            border-bottom-right-radius: 7px;
+        }
+
+        QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+        QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+            background-color: {{TOGGLE_HOVER_BG}};
+        }
+
+        QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+            image: url({{UP_ARROW}});
+            width: 12px;
+            height: 12px;
+        }
+
+        QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+            image: url({{DOWN_ARROW}});
+            width: 12px;
+            height: 12px;
+        }
+
+        QComboBox {
+            padding-right: 30px;
+        }
+
+        QComboBox::drop-down {
+            subcontrol-origin: border;
+            subcontrol-position: top right;
+            width: 28px;
+            background-color: {{SURFACE_ALT_BG}};
+            border-left: 1px solid {{DIVIDER}};
+            border-top-right-radius: 7px;
+            border-bottom-right-radius: 7px;
+        }
+
+        QComboBox::drop-down:hover {
+            background-color: {{TOGGLE_HOVER_BG}};
+        }
+
+        QComboBox::down-arrow {
+            image: url({{DOWN_ARROW}});
+            width: 12px;
+            height: 12px;
+        }
+
+        QComboBox QAbstractItemView {
+            background-color: {{SURFACE_BG}};
+            color: {{TEXT_PRIMARY}};
+            border: 1px solid {{BORDER}};
+            selection-background-color: {{TEAL}};
+            selection-color: #FFFFFF;
+        }
+
+        /* Tables */
+        QTableWidget, QTableView {
+            background-color: {{SURFACE_BG}};
+            alternate-background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_PRIMARY}};
+            border: 1px solid {{DIVIDER}};
+            border-radius: 8px;
+            gridline-color: {{DIVIDER}};
+            selection-background-color: {{TEAL}};
+            selection-color: #FFFFFF;
+            outline: none;
+        }
+
+        QTableWidget::item, QTableView::item {
+            padding: 6px 10px;
+            border-right: 1px solid {{DIVIDER}};
+            border-bottom: 1px solid {{BORDER}};
+        }
+
+        QHeaderView::section {
+            background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_SECONDARY}};
+            border: none;
+            border-bottom: 1px solid {{DIVIDER}};
+            border-right: 1px solid {{DIVIDER}};
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        /* Content Surfaces */
+        #placeholderCard, #sectionCard {
             background-color: {{SURFACE_BG}};
             border: 1px solid {{BORDER}};
             border-radius: 10px;
@@ -298,6 +430,9 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
     qss.replace(QStringLiteral("{{SURFACE_BG}}"), surfaceBg);
     qss.replace(QStringLiteral("{{SURFACE_ALT_BG}}"), surfaceAltBg);
     qss.replace(QStringLiteral("{{BORDER}}"), borderColor);
+    qss.replace(QStringLiteral("{{DIVIDER}}"), dividerColor);
+    qss.replace(QStringLiteral("{{UP_ARROW}}"), upArrowIcon);
+    qss.replace(QStringLiteral("{{DOWN_ARROW}}"), downArrowIcon);
     qss.replace(QStringLiteral("{{SIDEBAR_BG}}"), sidebarBg);
     qss.replace(QStringLiteral("{{SIDEBAR_BORDER}}"), sidebarBorder);
     qss.replace(QStringLiteral("{{NAV_TEXT}}"), navText);

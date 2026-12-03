@@ -154,3 +154,9 @@ int PatientManager::getTotalPatients() const
 {
     return patientTable.getSize();
 }
+
+// Returns all registered patients
+vector<Patient> PatientManager::getAllPatients() const
+{
+    return patientTable.getAllPatients();
+}

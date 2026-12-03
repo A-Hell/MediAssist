@@ -2,7 +2,7 @@ MEDIASSIST_PATIENTS_V1
 PatientCount 2
 
 PatientID 1
-Name "Armaghan"
+Name "Armaghan Lodhi"
 Age 20
 Gender "Male"
 Phone "0325-7129493"
