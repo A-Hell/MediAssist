@@ -722,7 +722,8 @@ bool HospitalSystem::removeSymptomFromAppointment(int appointmentID, Symptom sym
     return appointmentManager.removeSymptomFromAppointment(appointmentID, symptom);
 }
 
-void HospitalSystem::displayAllAppointments() {
+void HospitalSystem::displayAllAppointments() 
+{
     appointmentManager.displayAppointments();
 }
 
@@ -1021,4 +1022,146 @@ bool HospitalSystem::saveHospitalData()
 bool HospitalSystem::loadHospitalData()
 {
     return FileManager::loadAll(patientManager, departmentManager, doctorManager, appointmentManager, triageManager);
+}
+
+void HospitalSystem::displayReportsAndStatistics()
+{
+    cout << "\n========== MEDIASSIST REPORTS AND STATISTICS ==========\n";
+
+    // Get all required records
+    vector<Appointment> appointments = appointmentManager.getAllAppointments();
+    vector<Doctor> doctors = doctorManager.getAllDoctors();
+    vector<Department*> departments = getAllDepartments();
+
+    // ---------------- PATIENT STATISTICS ----------------
+
+    cout << "\n---------- PATIENT STATISTICS ----------\n";
+
+    cout << "Total Registered Patients: "
+        << patientManager.getTotalPatients() << endl;
+
+
+    // ---------------- APPOINTMENT STATISTICS ----------------
+
+    cout << "\n---------- APPOINTMENT STATISTICS ----------\n";
+
+    int totalAppointments = appointments.size();
+
+    int scheduled = 0;
+    int waiting = 0;
+    int assigned = 0;
+    int completed = 0;
+    int cancelled = 0;
+
+    for (int i = 0; i < appointments.size(); i++)
+    {
+        string status = appointments[i].getStatus();
+
+        if (status == "Scheduled")
+            scheduled++;
+        else if (status == "Waiting")
+            waiting++;
+        else if (status == "Assigned")
+            assigned++;
+        else if (status == "Completed")
+            completed++;
+        else if (status == "Cancelled")
+            cancelled++;
+    }
+
+    cout << "Total Appointments: " << totalAppointments << endl;
+    cout << "Scheduled: " << scheduled << endl;
+    cout << "Waiting: " << waiting << endl;
+    cout << "Assigned: " << assigned << endl;
+    cout << "Completed: " << completed << endl;
+    cout << "Cancelled: " << cancelled << endl;
+
+
+    // ---------------- WAITING LIST STATISTICS ----------------
+
+    cout << "\n---------- WAITING LIST STATISTICS ----------\n";
+
+    int totalRoutine = 0;
+    int totalUrgent = 0;
+
+    for (int i = 0; i < departments.size(); i++)
+    {
+        vector<WaitingAppointmentInfo> routineList;
+        vector<WaitingAppointmentInfo> urgentList;
+
+        int departmentID = departments[i]->getDepartmentId();
+
+        getRoutineWaitingList(departmentID, routineList);
+        getUrgentWaitingList(departmentID, urgentList);
+
+        totalRoutine += routineList.size();
+        totalUrgent += urgentList.size();
+    }
+
+    cout << "Routine Patients Waiting: " << totalRoutine << endl;
+    cout << "Urgent Patients Waiting: " << totalUrgent << endl;
+    cout << "Total Patients Waiting: "
+        << totalRoutine + totalUrgent << endl;
+
+
+    // ---------------- DOCTOR WORKLOAD ----------------
+
+    cout << "\n---------- DOCTOR WORKLOAD ----------\n";
+
+    if (doctors.empty())
+    {
+        cout << "No doctors registered.\n";
+    }
+
+    for (int i = 0; i < doctors.size(); i++)
+    {
+        int doctorID = doctors[i].getDoctorId();
+        int workload = 0;
+
+        for (int j = 0; j < appointments.size(); j++)
+        {
+            if (appointments[j].hasAssignedDoctor() &&
+                appointments[j].getDoctorID() == doctorID)
+            {
+                workload++;
+            }
+        }
+
+        cout << "Doctor: " << doctors[i].getName()
+            << " | ID: " << doctorID
+            << " | Assigned Appointments: " << workload << endl;
+    }
+
+
+    // ---------------- DEPARTMENT STATISTICS ----------------
+
+    cout << "\n---------- DEPARTMENT STATISTICS ----------\n";
+
+    if (departments.empty())
+    {
+        cout << "No departments registered.\n";
+    }
+
+    for (int i = 0; i < departments.size(); i++)
+    {
+        int departmentID = departments[i]->getDepartmentId();
+        int departmentAppointments = 0;
+
+        for (int j = 0; j < appointments.size(); j++)
+        {
+            if (appointments[j].getDepartmentID() == departmentID)
+            {
+                departmentAppointments++;
+            }
+        }
+
+        cout << "\nDepartment: " << departments[i]->getName() << endl;
+        cout << "Department ID: " << departmentID << endl;
+        cout << "Registered Doctors: "
+            << departments[i]->getDoctorIds().size() << endl;
+        cout << "Total Appointments: "
+            << departmentAppointments << endl;
+    }
+
+    cout << "\n====================================================\n";
 }

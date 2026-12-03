@@ -287,4 +287,7 @@ public:
     bool saveHospitalData();
     bool loadHospitalData();
 
+    // ---------------- REPORTS AND STATISTICS ----------------
+
+    void displayReportsAndStatistics();
 };

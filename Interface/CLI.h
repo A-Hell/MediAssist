@@ -83,6 +83,9 @@ private:
     void createPause(const string& message);
     void clearScreen();
     void Exit();
+
+	// ---------- Reports and Statistics ----------
+	void displayReportsAndStatistics();
 public:
     // Receive the existing HospitalSystem instance
     CLI(HospitalSystem& hospital);

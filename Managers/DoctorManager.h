@@ -18,6 +18,7 @@ public:
 	Doctor* searchDoctor(int doctorId);
 	Doctor* findAvailableDoctor(int departmentId);
 	vector<Doctor*> getAvailableDoctorsByDepartment(int departmentId);
+	vector<Doctor> getAllDoctors() const;
 
 
 	// Update functions for doctor attributes

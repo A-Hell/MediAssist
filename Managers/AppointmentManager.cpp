@@ -321,5 +321,10 @@ vector<Appointment> AppointmentManager::getAppointmentsByPatientID(int patientID
 	return appointmentTree.getAppointmentsByPatientID(patientID);
 }
 
+vector<Appointment> AppointmentManager::getAllAppointments() const
+{
+	return appointmentTree.getAllAppointments();
+}
+
 void AppointmentManager::displayAppointments()
 { appointmentTree.display(); }

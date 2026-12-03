@@ -71,6 +71,10 @@ vector<Doctor*> DoctorManager::getAvailableDoctorsByDepartment(int departmentId)
 	return available;
 }
 
+vector<Doctor> DoctorManager::getAllDoctors() const
+{
+	return doctors;
+}
 
 // Update Functions for Doctor Attributes
 

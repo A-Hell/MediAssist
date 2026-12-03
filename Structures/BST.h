@@ -163,6 +163,18 @@ class BST
 		return nullptr;
 	}
 
+	void collectAllAppointments(Node* node, vector<Appointment>& appointments) const
+	{
+		if (node == nullptr)
+			return;
+
+		collectAllAppointments(node->left, appointments);
+
+		appointments.push_back(node->appointment);
+
+		collectAllAppointments(node->right, appointments);
+	}
+
 	friend class FileManager;
 
 public:
@@ -256,6 +268,15 @@ public:
 	bool hasDepartmentAppointments(int departmentID) const
 	{
 		return hasDepartmentAppointments(root, departmentID);
+	}
+
+	vector<Appointment> getAllAppointments() const
+	{
+		vector<Appointment> appointments;
+
+		collectAllAppointments(root, appointments);
+
+		return appointments;
 	}
 
 	// Public method to delete the entire tree

@@ -39,6 +39,10 @@ void CLI::handleMainMenu()
 		case 5:
 			handleWaitingListMenu();
 			break;
+		case 6:
+			displayReportsAndStatistics();
+			createPause("\nPress Enter to return to the Main Menu...");
+			break;
 		case 0:
 			Exit();
 			break;
@@ -57,6 +61,7 @@ void CLI::showMainMenu()
 	cout << "3: Doctor Menu" << endl;
 	cout << "4: Department Menu" << endl;
 	cout << "5: Waiting List Menu" << endl;
+	cout << "6. Reports and Statistics" << endl;
 	cout << "0: Exit" << endl;
 }
 
@@ -2186,4 +2191,9 @@ void CLI::clearScreen() { cout << RESET; system("cls"); }
 void CLI::Exit() {
 	running = false;
 	createPause("Exiting the system.Goodbye!");
+}
+
+void CLI::displayReportsAndStatistics()
+{
+	hospital.displayReportsAndStatistics();
 }

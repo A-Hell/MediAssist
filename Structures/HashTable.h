@@ -283,6 +283,11 @@ public:
         // All Nodes have been deleted, so we can now delete the bucket array.
         delete[] table;
     }
+
+    int getSize() const
+    {
+        return size;
+    }
 };
 
 #endif

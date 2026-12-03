@@ -148,3 +148,9 @@ void PatientManager::displayPatients()
 {
     patientTable.display();
 }
+
+// Returns the total patients size
+int PatientManager::getTotalPatients() const
+{
+    return patientTable.getSize();
+}
