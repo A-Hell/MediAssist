@@ -289,6 +289,10 @@ bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID) {
         return false;
     }
 
+    if (appointmentManager.hasAssignedAppointments(doctorID)) {
+        return false;
+    }
+
     if (doctor->getDepartmentId() == newDepartmentID) {
         return false;
     }
@@ -329,6 +333,9 @@ bool HospitalSystem::updateDoctorSpecialization(int doctorID, const string& newS
 }
 
 bool HospitalSystem::updateDoctorAvailability(int doctorID, bool newAvailability) {
+    if (newAvailability && appointmentManager.hasAssignedAppointments(doctorID)) {
+        return false;
+    }
     return doctorManager.updateDoctorAvailability(doctorID, newAvailability);
 }
 
@@ -342,6 +349,10 @@ void HospitalSystem::displayAvailableDoctors() {
 
 void HospitalSystem::displayDoctorsByDepartment(int departmentID) {
     doctorManager.displayDoctorsByDepartment(departmentID);
+}
+
+vector<Doctor> HospitalSystem::getAllDoctors() const {
+    return doctorManager.getAllDoctors();
 }
 
 // ---------------- APPOINTMENT OPERATIONS ----------------

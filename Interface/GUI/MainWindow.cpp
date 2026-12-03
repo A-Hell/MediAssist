@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 #include "AppointmentsPage.h"
+#include "DoctorsPage.h"
 #include "PatientsPage.h"
+#include "TriagePage.h"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -24,6 +26,8 @@ MainWindow::MainWindow(HospitalSystem& hospital, QWidget* parent)
     , m_stackedWidget(nullptr)
     , m_patientsPage(nullptr)
     , m_appointmentsPage(nullptr)
+    , m_doctorsPage(nullptr)
+    , m_triagePage(nullptr)
     , m_pageTitleLabel(nullptr)
     , m_pageSubtitleLabel(nullptr)
     , m_themeToggleButton(nullptr)
@@ -118,10 +122,20 @@ void MainWindow::setupUi()
             m_patientsPage = new PatientsPage(m_hospital, m_stackedWidget);
             m_stackedWidget->addWidget(m_patientsPage);
         }
+        else if (i == 2)
+        {
+            m_triagePage = new TriagePage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_triagePage);
+        }
         else if (i == 3)
         {
             m_appointmentsPage = new AppointmentsPage(m_hospital, m_stackedWidget);
             m_stackedWidget->addWidget(m_appointmentsPage);
+        }
+        else if (i == 4)
+        {
+            m_doctorsPage = new DoctorsPage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_doctorsPage);
         }
         else
         {
@@ -324,9 +338,17 @@ void MainWindow::selectPage(int index)
     {
         m_patientsPage->refresh();
     }
+    else if (index == 2 && m_triagePage)
+    {
+        m_triagePage->refresh();
+    }
     else if (index == 3 && m_appointmentsPage)
     {
         m_appointmentsPage->refresh();
+    }
+    else if (index == 4 && m_doctorsPage)
+    {
+        m_doctorsPage->refresh();
     }
 }
 
@@ -341,8 +363,16 @@ void MainWindow::onThemeToggled()
     m_themeManager.applyTheme(qApp);
     m_themeToggleButton->setText(m_themeManager.toggleButtonLabel());
 
-    if (m_stackedWidget && m_stackedWidget->currentIndex() == 3 && m_appointmentsPage)
+    if (m_stackedWidget && m_stackedWidget->currentIndex() == 2 && m_triagePage)
+    {
+        m_triagePage->refresh();
+    }
+    else if (m_stackedWidget && m_stackedWidget->currentIndex() == 3 && m_appointmentsPage)
     {
         m_appointmentsPage->refresh();
+    }
+    else if (m_stackedWidget && m_stackedWidget->currentIndex() == 4 && m_doctorsPage)
+    {
+        m_doctorsPage->refresh();
     }
 }

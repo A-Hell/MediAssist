@@ -199,7 +199,7 @@ int calculateTriageScore(const vector<Symptom>& symptoms)
 // Checks the total score and decides the appointment's priority.
 Priority determinePriority(int triageScore)
 {
-    if (triageScore >= 5)
+    if (triageScore >= URGENT_TRIAGE_THRESHOLD)
     {
         return Priority::Urgent;
     }

@@ -562,6 +562,54 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             background: transparent;
         }
 
+        QScrollBar:horizontal {
+            background: transparent;
+            height: 6px;
+            margin: 2px;
+        }
+
+        QScrollBar::handle:horizontal {
+            background: {{DIVIDER}};
+            border-radius: 3px;
+            min-width: 24px;
+        }
+
+        QScrollBar::handle:horizontal:hover {
+            background: {{TEAL}};
+        }
+
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal,
+        QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+            width: 0px;
+            background: transparent;
+        }
+
+        #deptScrollArea, #deptBarContainer {
+            background: transparent;
+            border: none;
+        }
+
+        #deptTabButton {
+            background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_PRIMARY}};
+            border: 1px solid {{BORDER}};
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        #deptTabButton:hover {
+            background-color: {{TOGGLE_HOVER_BG}};
+            border-color: {{TEAL}};
+        }
+
+        #deptTabButton:checked {
+            background-color: {{TEAL}};
+            color: #FFFFFF;
+            border-color: {{TEAL}};
+        }
+
         QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
             border-color: {{TEAL}};
         }

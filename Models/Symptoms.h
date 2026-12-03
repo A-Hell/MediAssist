@@ -59,6 +59,9 @@ int getSymptomPoints(Symptom symptom);
 // Adds the points of all selected symptoms.
 int calculateTriageScore(const vector<Symptom>& symptoms);
 
+// Minimum triage score required for an appointment to be classified as Urgent.
+const int URGENT_TRIAGE_THRESHOLD = 8;
+
 // Checks the score and decides the appointment's priority.
 Priority determinePriority(int triageScore);
 

@@ -1,5 +1,5 @@
 MEDIASSIST_PATIENTS_V1
-PatientCount 3
+PatientCount 8
 
 PatientID 1
 Name "Armaghan Lodhi"
@@ -27,3 +27,48 @@ Phone "0300-1234567"
 Address "DHA Phase 11"
 Height 175
 Weight 75
+
+PatientID 4
+Name "Hina Siddiqui"
+Age 34
+Gender "Female"
+Phone "0322-4189023"
+Address "Gulberg III, Lahore"
+Height 165
+Weight 62
+
+PatientID 5
+Name "Kamran Qureshi"
+Age 52
+Gender "Male"
+Phone "0302-9941205"
+Address "Model Town, Lahore"
+Height 172
+Weight 82
+
+PatientID 6
+Name "Sanaullah Malik"
+Age 45
+Gender "Male"
+Phone "0341-7723410"
+Address "Johar Town, Lahore"
+Height 178
+Weight 79
+
+PatientID 7
+Name "Zoya Farooq"
+Age 28
+Gender "Female"
+Phone "0315-6038291"
+Address "Bahria Town, Lahore"
+Height 162
+Weight 55
+
+PatientID 8
+Name "Tariq Mehmood"
+Age 61
+Gender "Male"
+Phone "0331-2847590"
+Address "Cantt, Lahore"
+Height 170
+Weight 74

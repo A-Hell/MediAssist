@@ -1,30 +1,65 @@
 MEDIASSIST_DOCTORS_V1
-DoctorCount 4
+DoctorCount 9
 
 DoctorID 1
 DepartmentID 1
 Name "Dr. Ahmed"
-Phone "N/A"
+Phone "0321-1237652"
 Specialization "Cardiologist"
 Availability 1
 
 DoctorID 2
 DepartmentID 2
 Name "Dr. Sara"
-Phone "N/A"
+Phone "0345-9821856"
 Specialization "Pulmonologist"
 Availability 1
 
 DoctorID 3
 DepartmentID 3
 Name "Dr. Ali"
-Phone "N/A"
+Phone "0335-2398123"
 Specialization "Gastroenterologist"
-Availability 1
+Availability 0
 
 DoctorID 4
 DepartmentID 4
 Name "Dr. Usman"
-Phone "N/A"
+Phone "0321-3827213"
 Specialization "Orthopedic Surgeon"
+Availability 1
+
+DoctorID 5
+DepartmentID 5
+Name "Dr. Ayesha Khan"
+Phone "0300-7654321"
+Specialization "Emergency Physician"
+Availability 0
+
+DoctorID 6
+DepartmentID 6
+Name "Dr. Tahir Kamran"
+Phone "0300-7293851"
+Specialization "General Physician"
+Availability 1
+
+DoctorID 7
+DepartmentID 1
+Name "Dr. Zainab Tariq"
+Phone "0312-4455667"
+Specialization "Interventional Cardiologist"
+Availability 0
+
+DoctorID 8
+DepartmentID 3
+Name "Dr. Bilal Raza"
+Phone "0333-8899001"
+Specialization "Hepatologist"
+Availability 1
+
+DoctorID 9
+DepartmentID 5
+Name "Dr. Hamza Sheikh"
+Phone "0301-5566778"
+Specialization "Trauma Surgeon"
 Availability 1

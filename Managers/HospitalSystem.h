@@ -226,6 +226,7 @@ public:
     void displayAllDoctors();
     void displayAvailableDoctors();
     void displayDoctorsByDepartment(int departmentID);
+    vector<Doctor> getAllDoctors() const;
 
     // ---------------- APPOINTMENT OPERATIONS ----------------
 

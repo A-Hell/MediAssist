@@ -5,8 +5,9 @@ DepartmentID 1
 Name "Cardiology"
 Description "Heart-related treatments and procedures."
 Location "Building A, Floor 2"
-DoctorCount 1
+DoctorCount 2
 DoctorID 1
+DoctorID 7
 
 DepartmentID 2
 Name "Respiratory"
@@ -19,8 +20,9 @@ DepartmentID 3
 Name "Gastroenterology"
 Description "Treatment of digestive system disorders."
 Location "Building C, Floor 1"
-DoctorCount 1
+DoctorCount 2
 DoctorID 3
+DoctorID 8
 
 DepartmentID 4
 Name "Orthopedics"
@@ -33,10 +35,13 @@ DepartmentID 5
 Name "Emergency"
 Description "Emergency and trauma care."
 Location "Building E, Floor 1"
-DoctorCount 0
+DoctorCount 2
+DoctorID 5
+DoctorID 9
 
 DepartmentID 6
 Name "General Medicine"
 Description "Primary and general medical care."
 Location "Building F, Floor 1"
-DoctorCount 0
+DoctorCount 1
+DoctorID 6
