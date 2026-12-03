@@ -23,10 +23,12 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
+public slots:
+    void onRegisterDoctor();
+
 private slots:
     void onFilterChanged();
     void onSelectionChanged();
-    void onRegisterDoctor();
     void onEditDoctor();
     void onManageConsultations();
     void onRemoveDoctor();

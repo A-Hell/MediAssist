@@ -138,6 +138,17 @@ public:
         return false;
     }
 
+    vector<int> getNeighbors(int id) const
+    {
+        int index = findVertexIndex(id);
+        if (index == -1)
+        {
+            return {};
+        }
+
+        return adjacencyList[index].neighbors;
+    }
+
     void display() const
     {
         if (adjacencyList.empty())

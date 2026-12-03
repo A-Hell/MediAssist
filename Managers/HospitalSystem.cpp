@@ -226,6 +226,10 @@ bool HospitalSystem::removeDepartmentConnection(int sourceDepartmentID, int dest
     return FileManager::saveDepartmentConnections(departmentManager);
 }
 
+vector<int> HospitalSystem::getConnectedDepartments(int departmentID) const {
+    return departmentManager.getConnectedDepartments(departmentID);
+}
+
 void HospitalSystem::displayDepartmentGraph() const {
     departmentManager.displayDepartmentGraph();
 }

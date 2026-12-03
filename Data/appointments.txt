@@ -1,19 +1,6 @@
 MEDIASSIST_APPOINTMENTS_V2
 AppointmentCount 15
 
-AppointmentID 1
-PatientID 1
-DepartmentID 1
-DoctorID 1
-Date "2026-12-24"
-Time "12:30"
-Status "Completed"
-Verdict "Diagnosis: Too Much Swag"
-SymptomCount 3
-Symptom 0
-Symptom 1
-Symptom 2
-
 AppointmentID 2
 PatientID 2
 DepartmentID 3
@@ -27,6 +14,18 @@ Symptom 0
 Symptom 2
 Symptom 3
 
+AppointmentID 15
+PatientID 8
+DepartmentID 2
+DoctorID -1
+Date "2026-12-20"
+Time "16:00"
+Status "Cancelled"
+Verdict "No Verdict"
+SymptomCount 2
+Symptom 9
+Symptom 11
+
 AppointmentID 3
 PatientID 3
 DepartmentID 3
@@ -39,6 +38,19 @@ SymptomCount 3
 Symptom 1
 Symptom 4
 Symptom 14
+
+AppointmentID 1
+PatientID 1
+DepartmentID 1
+DoctorID 1
+Date "2026-12-24"
+Time "12:30"
+Status "Completed"
+Verdict "Diagnosis: Too Much Swag"
+SymptomCount 3
+Symptom 0
+Symptom 1
+Symptom 2
 
 AppointmentID 4
 PatientID 4
@@ -177,15 +189,3 @@ SymptomCount 3
 Symptom 0
 Symptom 1
 Symptom 4
-
-AppointmentID 15
-PatientID 8
-DepartmentID 2
-DoctorID -1
-Date "2026-12-20"
-Time "16:00"
-Status "Cancelled"
-Verdict "No Verdict"
-SymptomCount 2
-Symptom 9
-Symptom 11

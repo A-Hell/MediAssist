@@ -20,9 +20,11 @@ public:
 
     void refresh();
 
+public slots:
+    void onCheckInAppointment();
+
 private slots:
     void onDepartmentSelected(int departmentId);
-    void onCheckInAppointment();
     void onAssignNextPatient();
 
 private:

@@ -1,7 +1,10 @@
 #include "MainWindow.h"
 #include "AppointmentsPage.h"
+#include "DepartmentsPage.h"
 #include "DoctorsPage.h"
+#include "OverviewPage.h"
 #include "PatientsPage.h"
+#include "ReportsPage.h"
 #include "TriagePage.h"
 
 #include <QApplication>
@@ -24,9 +27,12 @@ MainWindow::MainWindow(HospitalSystem& hospital, QWidget* parent)
     , m_hospital(hospital)
     , m_navGroup(nullptr)
     , m_stackedWidget(nullptr)
+    , m_overviewPage(nullptr)
     , m_patientsPage(nullptr)
     , m_appointmentsPage(nullptr)
     , m_doctorsPage(nullptr)
+    , m_departmentsPage(nullptr)
+    , m_reportsPage(nullptr)
     , m_triagePage(nullptr)
     , m_pageTitleLabel(nullptr)
     , m_pageSubtitleLabel(nullptr)
@@ -117,7 +123,29 @@ void MainWindow::setupUi()
 
     for (int i = 0; i < m_navItems.size(); ++i)
     {
-        if (i == 1)
+        if (i == 0)
+        {
+            m_overviewPage = new OverviewPage(m_hospital, m_stackedWidget);
+            connect(m_overviewPage, &OverviewPage::navigateRequested, this, &MainWindow::selectPage);
+            connect(m_overviewPage, &OverviewPage::bookAppointmentRequested, this, [this]() {
+                if (m_appointmentsPage) m_appointmentsPage->onBookAppointment();
+                if (m_overviewPage) m_overviewPage->refresh();
+            });
+            connect(m_overviewPage, &OverviewPage::registerPatientRequested, this, [this]() {
+                if (m_patientsPage) m_patientsPage->onRegisterPatient();
+                if (m_overviewPage) m_overviewPage->refresh();
+            });
+            connect(m_overviewPage, &OverviewPage::checkInPatientRequested, this, [this]() {
+                if (m_triagePage) m_triagePage->onCheckInAppointment();
+                if (m_overviewPage) m_overviewPage->refresh();
+            });
+            connect(m_overviewPage, &OverviewPage::registerDoctorRequested, this, [this]() {
+                if (m_doctorsPage) m_doctorsPage->onRegisterDoctor();
+                if (m_overviewPage) m_overviewPage->refresh();
+            });
+            m_stackedWidget->addWidget(m_overviewPage);
+        }
+        else if (i == 1)
         {
             m_patientsPage = new PatientsPage(m_hospital, m_stackedWidget);
             m_stackedWidget->addWidget(m_patientsPage);
@@ -136,6 +164,16 @@ void MainWindow::setupUi()
         {
             m_doctorsPage = new DoctorsPage(m_hospital, m_stackedWidget);
             m_stackedWidget->addWidget(m_doctorsPage);
+        }
+        else if (i == 5)
+        {
+            m_departmentsPage = new DepartmentsPage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_departmentsPage);
+        }
+        else if (i == 6)
+        {
+            m_reportsPage = new ReportsPage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_reportsPage);
         }
         else
         {
@@ -334,7 +372,11 @@ void MainWindow::selectPage(int index)
     m_pageTitleLabel->setText(m_navItems[index].title);
     m_pageSubtitleLabel->setText(m_navItems[index].subtitle);
 
-    if (index == 1 && m_patientsPage)
+    if (index == 0 && m_overviewPage)
+    {
+        m_overviewPage->refresh();
+    }
+    else if (index == 1 && m_patientsPage)
     {
         m_patientsPage->refresh();
     }
@@ -350,6 +392,14 @@ void MainWindow::selectPage(int index)
     {
         m_doctorsPage->refresh();
     }
+    else if (index == 5 && m_departmentsPage)
+    {
+        m_departmentsPage->refresh();
+    }
+    else if (index == 6 && m_reportsPage)
+    {
+        m_reportsPage->refresh();
+    }
 }
 
 void MainWindow::onNavigationClicked(int index)
@@ -363,7 +413,11 @@ void MainWindow::onThemeToggled()
     m_themeManager.applyTheme(qApp);
     m_themeToggleButton->setText(m_themeManager.toggleButtonLabel());
 
-    if (m_stackedWidget && m_stackedWidget->currentIndex() == 2 && m_triagePage)
+    if (m_stackedWidget && m_stackedWidget->currentIndex() == 0 && m_overviewPage)
+    {
+        m_overviewPage->refresh();
+    }
+    else if (m_stackedWidget && m_stackedWidget->currentIndex() == 2 && m_triagePage)
     {
         m_triagePage->refresh();
     }
@@ -374,5 +428,13 @@ void MainWindow::onThemeToggled()
     else if (m_stackedWidget && m_stackedWidget->currentIndex() == 4 && m_doctorsPage)
     {
         m_doctorsPage->refresh();
+    }
+    else if (m_stackedWidget && m_stackedWidget->currentIndex() == 5 && m_departmentsPage)
+    {
+        m_departmentsPage->refresh();
+    }
+    else if (m_stackedWidget && m_stackedWidget->currentIndex() == 6 && m_reportsPage)
+    {
+        m_reportsPage->refresh();
     }
 }

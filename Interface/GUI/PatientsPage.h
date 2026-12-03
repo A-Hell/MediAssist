@@ -22,10 +22,12 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
+public slots:
+    void onRegisterPatient();
+
 private slots:
     void onSearchTextChanged(const QString& text);
     void onSelectionChanged();
-    void onRegisterPatient();
     void onEditPatient();
     void onViewHistory();
     void onDeletePatient();

@@ -41,6 +41,7 @@ public:
 	// Department Graph Operations
 	bool addDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID);
 	bool removeDepartmentConnection(int sourceDepartmentID, int destinationDepartmentID);
+	vector<int> getConnectedDepartments(int departmentID) const;
 	void displayDepartmentGraph() const;
 	vector<int> getDepartmentBFS(int startDepartmentID) const;
 	vector<int> getDepartmentDFS(int startDepartmentID) const;

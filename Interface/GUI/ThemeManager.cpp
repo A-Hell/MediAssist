@@ -10,6 +10,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QProxyStyle>
+#include <QSettings>
 #include <QStyleFactory>
 #include <QVariantAnimation>
 #include <QWidget>
@@ -236,6 +237,12 @@ ThemeManager::ThemeManager()
     , m_lightStyleSheet(buildStyleSheet(Theme::ClinicalLight))
     , m_darkStyleSheet(buildStyleSheet(Theme::ClinicalDark))
 {
+    QSettings settings;
+    const QString saved = settings.value(QStringLiteral("ui/theme"), QStringLiteral("light")).toString();
+    if (saved == QStringLiteral("dark"))
+    {
+        m_currentTheme = Theme::ClinicalDark;
+    }
 }
 
 ThemeManager::Theme ThemeManager::currentTheme() const
@@ -251,13 +258,15 @@ bool ThemeManager::isDarkTheme() const
 void ThemeManager::setTheme(Theme theme)
 {
     m_currentTheme = theme;
+    QSettings settings;
+    settings.setValue(QStringLiteral("ui/theme"), isDarkTheme() ? QStringLiteral("dark") : QStringLiteral("light"));
 }
 
 void ThemeManager::toggleTheme()
 {
-    m_currentTheme = (m_currentTheme == Theme::ClinicalLight)
+    setTheme((m_currentTheme == Theme::ClinicalLight)
         ? Theme::ClinicalDark
-        : Theme::ClinicalLight;
+        : Theme::ClinicalLight);
 }
 
 void ThemeManager::applyTheme(QApplication* app)

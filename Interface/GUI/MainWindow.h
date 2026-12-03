@@ -13,8 +13,11 @@ class QStackedWidget;
 class QWidget;
 class HospitalSystem;
 class AppointmentsPage;
+class DepartmentsPage;
 class DoctorsPage;
+class OverviewPage;
 class PatientsPage;
+class ReportsPage;
 class TriagePage;
 
 class MainWindow : public QMainWindow
@@ -48,9 +51,12 @@ private:
 
     QButtonGroup* m_navGroup;
     QStackedWidget* m_stackedWidget;
+    OverviewPage* m_overviewPage;
     PatientsPage* m_patientsPage;
     AppointmentsPage* m_appointmentsPage;
     DoctorsPage* m_doctorsPage;
+    DepartmentsPage* m_departmentsPage;
+    ReportsPage* m_reportsPage;
     TriagePage* m_triagePage;
     QLabel* m_pageTitleLabel;
     QLabel* m_pageSubtitleLabel;

@@ -129,6 +129,7 @@ public:
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(saveButton);
         rootLayout->addLayout(buttonLayout);
+        adjustSize();
     }
 
     QString nameValue() const { return m_nameEdit->text().trimmed(); }

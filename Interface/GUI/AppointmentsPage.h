@@ -23,10 +23,12 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
+public slots:
+    void onBookAppointment();
+
 private slots:
     void onFilterChanged();
     void onSelectionChanged();
-    void onBookAppointment();
     void onEditAppointment();
     void onCheckInAppointment();
     void onViewDetails();

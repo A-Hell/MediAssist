@@ -150,9 +150,12 @@
     <ClCompile Include="Interface\CLI .cpp" />
     <ClCompile Include="Interface\GUI .cpp" />
     <ClCompile Include="Interface\GUI\AppointmentsPage.cpp" />
+    <ClCompile Include="Interface\GUI\DepartmentsPage.cpp" />
     <ClCompile Include="Interface\GUI\DoctorsPage.cpp" />
     <ClCompile Include="Interface\GUI\MainWindow.cpp" />
+    <ClCompile Include="Interface\GUI\OverviewPage.cpp" />
     <ClCompile Include="Interface\GUI\PatientsPage.cpp" />
+    <ClCompile Include="Interface\GUI\ReportsPage.cpp" />
     <ClCompile Include="Interface\GUI\ThemeManager.cpp" />
     <ClCompile Include="Interface\GUI\TriagePage.cpp" />
     <ClCompile Include="main.cpp">
@@ -180,9 +183,13 @@
     <ClInclude Include="Interface\CLI.h" />
     <ClInclude Include="Interface\GUI.h" />
     <QtMoc Include="Interface\GUI\AppointmentsPage.h" />
+    <QtMoc Include="Interface\GUI\DepartmentsPage.h" />
     <QtMoc Include="Interface\GUI\DoctorsPage.h" />
     <QtMoc Include="Interface\GUI\MainWindow.h" />
+    <QtMoc Include="Interface\GUI\OverviewPage.h" />
     <QtMoc Include="Interface\GUI\PatientsPage.h" />
+    <QtMoc Include="Interface\GUI\ReportsPage.h" />
+    <ClInclude Include="Interface\GUI\SmoothScroll.h" />
     <ClInclude Include="Interface\GUI\ThemeManager.h" />
     <QtMoc Include="Interface\GUI\TriagePage.h" />
     <ClInclude Include="Managers\AppointmentManager.h" />

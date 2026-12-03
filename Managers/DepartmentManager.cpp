@@ -215,6 +215,11 @@ bool DepartmentManager::removeDepartmentConnection(int sourceDepartmentID, int d
 	return departmentGraph.removeEdge(sourceDepartmentID, destinationDepartmentID);
 }
 
+vector<int> DepartmentManager::getConnectedDepartments(int departmentID) const
+{
+	return departmentGraph.getNeighbors(departmentID);
+}
+
 void DepartmentManager::displayDepartmentGraph() const
 {
 	departmentGraph.display();
