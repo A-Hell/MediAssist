@@ -10,5 +10,6 @@
         <file alias="chevron-down-light.png">chevron-down-light.png</file>
         <file alias="chevron-up-dark.png">chevron-up-dark.png</file>
         <file alias="chevron-down-dark.png">chevron-down-dark.png</file>
+        <file alias="check-white.png">check-white.png</file>
     </qresource>
 </RCC>

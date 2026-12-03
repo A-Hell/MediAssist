@@ -1,5 +1,5 @@
 MEDIASSIST_APPOINTMENTS_V2
-AppointmentCount 2
+AppointmentCount 3
 
 AppointmentID 2
 PatientID 2
@@ -13,6 +13,19 @@ SymptomCount 3
 Symptom 0
 Symptom 2
 Symptom 3
+
+AppointmentID 3
+PatientID 3
+DepartmentID 3
+DoctorID -1
+Date "2026-12-23"
+Time "12:30"
+Status "Scheduled"
+Verdict "No Verdict"
+SymptomCount 3
+Symptom 1
+Symptom 4
+Symptom 14
 
 AppointmentID 1
 PatientID 1

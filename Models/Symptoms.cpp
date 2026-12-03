@@ -219,7 +219,9 @@ vector<Symptom> getAvailableSymptoms(const string& departmentName)
     if (departmentName != "Cardiology" &&
         departmentName != "Respiratory" &&
         departmentName != "Gastroenterology" &&
-        departmentName != "Orthopedics")
+        departmentName != "Orthopedics" &&
+        departmentName != "Emergency" &&
+        departmentName != "General Medicine")
     {
         return symptoms;
     }
@@ -270,6 +272,34 @@ vector<Symptom> getAvailableSymptoms(const string& departmentName)
         symptoms.push_back(Symptom::LimitedMovement);
         symptoms.push_back(Symptom::LimbInjury);
         symptoms.push_back(Symptom::SuspectedFracture);
+    }
+
+    // Add acute and trauma symptoms for Emergency.
+    else if (departmentName == "Emergency")
+    {
+        symptoms.push_back(Symptom::ChestDiscomfort);
+        symptoms.push_back(Symptom::Palpitations);
+        symptoms.push_back(Symptom::Fainting);
+        symptoms.push_back(Symptom::BreathingDifficulty);
+        symptoms.push_back(Symptom::ChestTightness);
+        symptoms.push_back(Symptom::AbdominalPain);
+        symptoms.push_back(Symptom::Vomiting);
+        symptoms.push_back(Symptom::BloodInStool);
+        symptoms.push_back(Symptom::LimbInjury);
+        symptoms.push_back(Symptom::SuspectedFracture);
+    }
+
+    // Add common primary-care symptoms for General Medicine.
+    else if (departmentName == "General Medicine")
+    {
+        symptoms.push_back(Symptom::Cough);
+        symptoms.push_back(Symptom::SoreThroat);
+        symptoms.push_back(Symptom::AbdominalPain);
+        symptoms.push_back(Symptom::Nausea);
+        symptoms.push_back(Symptom::Vomiting);
+        symptoms.push_back(Symptom::Diarrhea);
+        symptoms.push_back(Symptom::JointPain);
+        symptoms.push_back(Symptom::BackPain);
     }
 
     return symptoms;

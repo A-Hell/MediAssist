@@ -745,6 +745,11 @@ void HospitalSystem::displayAllAppointments()
     appointmentManager.displayAppointments();
 }
 
+vector<Appointment> HospitalSystem::getAllAppointments() const
+{
+    return appointmentManager.getAllAppointments();
+}
+
 vector<Appointment> HospitalSystem::getPatientAppointmentHistory(int patientID) const
 {
     if (patientID <= 0)

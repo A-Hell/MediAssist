@@ -1,0 +1,1002 @@
+#include "AppointmentsPage.h"
+
+#include <algorithm>
+
+#include <QAbstractItemView>
+#include <QApplication>
+#include <QColor>
+#include <QComboBox>
+#include <QDialog>
+#include <QEvent>
+#include <QFont>
+#include <QFormLayout>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QMessageBox>
+#include <QModelIndex>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QTableWidgetItem>
+#include <QTextEdit>
+#include <QVBoxLayout>
+
+#include "../../Managers/HospitalSystem.h"
+
+namespace
+{
+QColor appointmentStatusColor(const QString& statusText, bool isDark)
+{
+    if (statusText == QStringLiteral("Scheduled"))
+        return QColor(isDark ? QStringLiteral("#F6C945") : QStringLiteral("#B7791F"));
+    if (statusText == QStringLiteral("Waiting"))
+        return QColor(isDark ? QStringLiteral("#63B3ED") : QStringLiteral("#2B6CB0"));
+    if (statusText == QStringLiteral("Assigned"))
+        return QColor(isDark ? QStringLiteral("#4FD1C5") : QStringLiteral("#0F8A8C"));
+    if (statusText == QStringLiteral("Completed"))
+        return QColor(isDark ? QStringLiteral("#68D391") : QStringLiteral("#2F855A"));
+    if (statusText == QStringLiteral("Cancelled"))
+        return QColor(isDark ? QStringLiteral("#FC8181") : QStringLiteral("#C53030"));
+    return QColor(isDark ? QStringLiteral("#EDF2F7") : QStringLiteral("#17324D"));
+}
+
+class BookAppointmentDialog : public QDialog
+{
+public:
+    explicit BookAppointmentDialog(HospitalSystem& hospital, QWidget* parent = nullptr)
+        : QDialog(parent)
+        , m_hospital(hospital)
+    {
+        setWindowTitle(QStringLiteral("Book Appointment"));
+        setMinimumWidth(480);
+        setModal(true);
+
+        QVBoxLayout* rootLayout = new QVBoxLayout(this);
+        rootLayout->setContentsMargins(24, 22, 24, 20);
+        rootLayout->setSpacing(14);
+
+        QLabel* heading = new QLabel(QStringLiteral("Schedule New Appointment"), this);
+        heading->setObjectName(QStringLiteral("cardTitle"));
+        rootLayout->addWidget(heading);
+
+        QFormLayout* formLayout = new QFormLayout();
+        formLayout->setSpacing(10);
+        formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+        m_patientCombo = new QComboBox(this);
+        vector<Patient> patients = m_hospital.getAllPatients();
+        std::sort(patients.begin(), patients.end(), [](const Patient& a, const Patient& b) {
+            return a.getPatientID() < b.getPatientID();
+        });
+        for (const Patient& p : patients)
+        {
+            m_patientCombo->addItem(
+                QStringLiteral("%1 — %2").arg(p.getPatientID()).arg(QString::fromStdString(p.getName())),
+                p.getPatientID()
+            );
+        }
+
+        m_departmentCombo = new QComboBox(this);
+        vector<Department*> departments = m_hospital.getAllDepartments();
+        std::sort(departments.begin(), departments.end(), [](const Department* a, const Department* b) {
+            return a->getDepartmentId() < b->getDepartmentId();
+        });
+        for (const Department* d : departments)
+        {
+            m_departmentCombo->addItem(
+                QStringLiteral("%1 — %2").arg(d->getDepartmentId()).arg(QString::fromStdString(d->getName())),
+                d->getDepartmentId()
+            );
+        }
+
+        m_dateEdit = new QLineEdit(this);
+        m_dateEdit->setPlaceholderText(QStringLiteral("YYYY-MM-DD"));
+        m_dateEdit->setMaxLength(10);
+
+        m_timeEdit = new QLineEdit(this);
+        m_timeEdit->setPlaceholderText(QStringLiteral("HH:MM (24-hour)"));
+        m_timeEdit->setMaxLength(5);
+
+        m_symptomsList = new QListWidget(this);
+        m_symptomsList->setMinimumHeight(160);
+        m_symptomsList->setSelectionMode(QAbstractItemView::NoSelection);
+        m_symptomsList->setFocusPolicy(Qt::NoFocus);
+
+        formLayout->addRow(QStringLiteral("Patient:"), m_patientCombo);
+        formLayout->addRow(QStringLiteral("Department:"), m_departmentCombo);
+        formLayout->addRow(QStringLiteral("Date:"), m_dateEdit);
+        formLayout->addRow(QStringLiteral("Time:"), m_timeEdit);
+        formLayout->addRow(QStringLiteral("Symptoms:"), m_symptomsList);
+
+        rootLayout->addLayout(formLayout);
+
+        connect(m_departmentCombo, &QComboBox::currentIndexChanged, this, [this](int) {
+            populateSymptoms();
+        });
+        populateSymptoms();
+
+        QHBoxLayout* buttonLayout = new QHBoxLayout();
+        buttonLayout->addStretch(1);
+
+        QPushButton* cancelButton = new QPushButton(QStringLiteral("Cancel"), this);
+        cancelButton->setProperty("variant", QStringLiteral("secondary"));
+        cancelButton->setCursor(Qt::PointingHandCursor);
+        connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+
+        QPushButton* saveButton = new QPushButton(QStringLiteral("Book Appointment"), this);
+        saveButton->setCursor(Qt::PointingHandCursor);
+        saveButton->setDefault(true);
+        connect(saveButton, &QPushButton::clicked, this, &BookAppointmentDialog::validateAndAccept);
+
+        buttonLayout->addWidget(cancelButton);
+        buttonLayout->addWidget(saveButton);
+        rootLayout->addLayout(buttonLayout);
+    }
+
+    int patientId() const { return m_patientCombo->currentData().toInt(); }
+    int departmentId() const { return m_departmentCombo->currentData().toInt(); }
+    QString dateText() const { return m_dateEdit->text().trimmed(); }
+    QString timeText() const { return m_timeEdit->text().trimmed(); }
+
+    vector<Symptom> selectedSymptoms() const
+    {
+        vector<Symptom> result;
+        for (int i = 0; i < m_symptomsList->count(); ++i)
+        {
+            QListWidgetItem* item = m_symptomsList->item(i);
+            if (item->checkState() == Qt::Checked)
+            {
+                result.push_back(static_cast<Symptom>(item->data(Qt::UserRole).toInt()));
+            }
+        }
+        return result;
+    }
+
+private:
+    void populateSymptoms()
+    {
+        m_symptomsList->clear();
+        int deptId = departmentId();
+        Department* dept = m_hospital.findDepartment(deptId);
+        if (!dept)
+        {
+            return;
+        }
+
+        vector<Symptom> available = m_hospital.getAvailableSymptoms(dept->getName());
+        if (available.empty())
+        {
+            QListWidgetItem* emptyItem = new QListWidgetItem(
+                QStringLiteral("No symptoms configured for this department."),
+                m_symptomsList
+            );
+            emptyItem->setFlags(Qt::NoItemFlags);
+            return;
+        }
+
+        for (Symptom sym : available)
+        {
+            QListWidgetItem* item = new QListWidgetItem(
+                QString::fromStdString(m_hospital.symptomToString(sym)),
+                m_symptomsList
+            );
+            item->setData(Qt::UserRole, static_cast<int>(sym));
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+            item->setCheckState(Qt::Unchecked);
+        }
+    }
+
+    void validateAndAccept()
+    {
+        if (m_patientCombo->count() == 0)
+        {
+            QMessageBox::warning(this, QStringLiteral("No Patients"), QStringLiteral("Please register a patient first."));
+            return;
+        }
+        if (m_departmentCombo->count() == 0)
+        {
+            QMessageBox::warning(this, QStringLiteral("No Departments"), QStringLiteral("No departments available."));
+            return;
+        }
+        if (!isValidDate(dateText().toStdString()))
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Date"), QStringLiteral("Please enter a valid date in YYYY-MM-DD format."));
+            m_dateEdit->setFocus();
+            return;
+        }
+        if (!isValidTime(timeText().toStdString()))
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Time"), QStringLiteral("Please enter a valid 24-hour time in HH:MM format."));
+            m_timeEdit->setFocus();
+            return;
+        }
+        if (selectedSymptoms().empty())
+        {
+            QMessageBox::warning(this, QStringLiteral("Symptoms Required"), QStringLiteral("Please select at least one symptom."));
+            return;
+        }
+
+        accept();
+    }
+
+    HospitalSystem& m_hospital;
+    QComboBox* m_patientCombo;
+    QComboBox* m_departmentCombo;
+    QLineEdit* m_dateEdit;
+    QLineEdit* m_timeEdit;
+    QListWidget* m_symptomsList;
+};
+
+class EditAppointmentDialog : public QDialog
+{
+public:
+    EditAppointmentDialog(HospitalSystem& hospital, const Appointment& appt, QWidget* parent = nullptr)
+        : QDialog(parent)
+    {
+        setWindowTitle(QStringLiteral("Edit Appointment #%1").arg(appt.getAppointmentID()));
+        setMinimumWidth(460);
+        setModal(true);
+
+        QVBoxLayout* rootLayout = new QVBoxLayout(this);
+        rootLayout->setContentsMargins(24, 22, 24, 20);
+        rootLayout->setSpacing(14);
+
+        QLabel* heading = new QLabel(QStringLiteral("Edit Scheduled Appointment #%1").arg(appt.getAppointmentID()), this);
+        heading->setObjectName(QStringLiteral("cardTitle"));
+        rootLayout->addWidget(heading);
+
+        QString patientName = QStringLiteral("Patient #%1").arg(appt.getPatientID());
+        if (const Patient* p = hospital.findPatient(appt.getPatientID()))
+        {
+            patientName = QString::fromStdString(p->getName());
+        }
+
+        QString deptName = QStringLiteral("Department #%1").arg(appt.getDepartmentID());
+        string rawDeptName;
+        if (Department* d = hospital.findDepartment(appt.getDepartmentID()))
+        {
+            rawDeptName = d->getName();
+            deptName = QString::fromStdString(rawDeptName);
+        }
+
+        QLabel* infoLabel = new QLabel(
+            QStringLiteral("Patient: %1  |  Department: %2").arg(patientName, deptName),
+            this
+        );
+        infoLabel->setObjectName(QStringLiteral("cardDescription"));
+        rootLayout->addWidget(infoLabel);
+
+        QFormLayout* formLayout = new QFormLayout();
+        formLayout->setSpacing(10);
+        formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+        m_dateEdit = new QLineEdit(QString::fromStdString(appt.getAppointmentDate()), this);
+        m_dateEdit->setMaxLength(10);
+        m_timeEdit = new QLineEdit(QString::fromStdString(appt.getAppointmentTime()), this);
+        m_timeEdit->setMaxLength(5);
+
+        m_symptomsList = new QListWidget(this);
+        m_symptomsList->setMinimumHeight(160);
+        m_symptomsList->setSelectionMode(QAbstractItemView::NoSelection);
+        m_symptomsList->setFocusPolicy(Qt::NoFocus);
+
+        const vector<Symptom>& currentSymptoms = appt.getSymptoms();
+        vector<Symptom> available = rawDeptName.empty() ? vector<Symptom>() : hospital.getAvailableSymptoms(rawDeptName);
+        for (Symptom sym : available)
+        {
+            bool isSelected = std::find(currentSymptoms.begin(), currentSymptoms.end(), sym) != currentSymptoms.end();
+            QListWidgetItem* item = new QListWidgetItem(
+                QString::fromStdString(hospital.symptomToString(sym)),
+                m_symptomsList
+            );
+            item->setData(Qt::UserRole, static_cast<int>(sym));
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+            item->setCheckState(isSelected ? Qt::Checked : Qt::Unchecked);
+        }
+
+        formLayout->addRow(QStringLiteral("Date:"), m_dateEdit);
+        formLayout->addRow(QStringLiteral("Time:"), m_timeEdit);
+        formLayout->addRow(QStringLiteral("Symptoms:"), m_symptomsList);
+        rootLayout->addLayout(formLayout);
+
+        QHBoxLayout* buttonLayout = new QHBoxLayout();
+        buttonLayout->addStretch(1);
+
+        QPushButton* cancelButton = new QPushButton(QStringLiteral("Cancel"), this);
+        cancelButton->setProperty("variant", QStringLiteral("secondary"));
+        cancelButton->setCursor(Qt::PointingHandCursor);
+        connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+
+        QPushButton* saveButton = new QPushButton(QStringLiteral("Save Changes"), this);
+        saveButton->setCursor(Qt::PointingHandCursor);
+        saveButton->setDefault(true);
+        connect(saveButton, &QPushButton::clicked, this, &EditAppointmentDialog::validateAndAccept);
+
+        buttonLayout->addWidget(cancelButton);
+        buttonLayout->addWidget(saveButton);
+        rootLayout->addLayout(buttonLayout);
+    }
+
+    QString dateText() const { return m_dateEdit->text().trimmed(); }
+    QString timeText() const { return m_timeEdit->text().trimmed(); }
+
+    vector<Symptom> selectedSymptoms() const
+    {
+        vector<Symptom> result;
+        for (int i = 0; i < m_symptomsList->count(); ++i)
+        {
+            QListWidgetItem* item = m_symptomsList->item(i);
+            if (item->checkState() == Qt::Checked)
+            {
+                result.push_back(static_cast<Symptom>(item->data(Qt::UserRole).toInt()));
+            }
+        }
+        return result;
+    }
+
+private:
+    void validateAndAccept()
+    {
+        if (!isValidDate(dateText().toStdString()))
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Date"), QStringLiteral("Please enter a valid date in YYYY-MM-DD format."));
+            m_dateEdit->setFocus();
+            return;
+        }
+        if (!isValidTime(timeText().toStdString()))
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Time"), QStringLiteral("Please enter a valid 24-hour time in HH:MM format."));
+            m_timeEdit->setFocus();
+            return;
+        }
+        if (selectedSymptoms().empty())
+        {
+            QMessageBox::warning(this, QStringLiteral("Symptoms Required"), QStringLiteral("At least one symptom is required."));
+            return;
+        }
+
+        accept();
+    }
+
+    QLineEdit* m_dateEdit;
+    QLineEdit* m_timeEdit;
+    QListWidget* m_symptomsList;
+};
+
+class AppointmentDetailDialog : public QDialog
+{
+public:
+    AppointmentDetailDialog(HospitalSystem& hospital, const Appointment& appt, QWidget* parent = nullptr)
+        : QDialog(parent)
+    {
+        setWindowTitle(QStringLiteral("Appointment #%1").arg(appt.getAppointmentID()));
+        setMinimumSize(540, 420);
+        setModal(true);
+
+        const bool isDark = qApp && qApp->property("mediassistDarkTheme").toBool();
+
+        QVBoxLayout* rootLayout = new QVBoxLayout(this);
+        rootLayout->setContentsMargins(24, 22, 24, 20);
+        rootLayout->setSpacing(14);
+
+        QHBoxLayout* topLayout = new QHBoxLayout();
+        QLabel* heading = new QLabel(QStringLiteral("Appointment #%1").arg(appt.getAppointmentID()), this);
+        heading->setObjectName(QStringLiteral("cardTitle"));
+        topLayout->addWidget(heading);
+        topLayout->addStretch(1);
+
+        const QString statusText = QString::fromStdString(appt.getStatus());
+        QLabel* statusLabel = new QLabel(statusText, this);
+        statusLabel->setStyleSheet(
+            QStringLiteral("color: %1; font-size: 13px; font-weight: 700;")
+                .arg(appointmentStatusColor(statusText, isDark).name())
+        );
+        topLayout->addWidget(statusLabel);
+        rootLayout->addLayout(topLayout);
+
+        QString patientName = QStringLiteral("Patient #%1").arg(appt.getPatientID());
+        if (const Patient* p = hospital.findPatient(appt.getPatientID()))
+        {
+            patientName = QStringLiteral("%1 (ID: %2)").arg(QString::fromStdString(p->getName())).arg(p->getPatientID());
+        }
+
+        QString deptName = QStringLiteral("Department #%1").arg(appt.getDepartmentID());
+        if (Department* d = hospital.findDepartment(appt.getDepartmentID()))
+        {
+            deptName = QString::fromStdString(d->getName());
+        }
+
+        QString docName = QStringLiteral("Unassigned");
+        if (appt.hasAssignedDoctor())
+        {
+            if (Doctor* doc = hospital.findDoctor(appt.getDoctorID()))
+            {
+                docName = QStringLiteral("%1 (ID: %2)").arg(QString::fromStdString(doc->getName())).arg(doc->getDoctorId());
+            }
+            else
+            {
+                docName = QStringLiteral("Doctor #%1").arg(appt.getDoctorID());
+            }
+        }
+
+        QStringList symptomNames;
+        const vector<Symptom>& syms = appt.getSymptoms();
+        for (size_t i = 0; i < syms.size(); ++i)
+        {
+            symptomNames << QString::fromStdString(hospital.symptomToString(syms[i]));
+        }
+
+        QFrame* card = new QFrame(this);
+        card->setObjectName(QStringLiteral("sectionCard"));
+        QVBoxLayout* cardLayout = new QVBoxLayout(card);
+        cardLayout->setContentsMargins(20, 18, 20, 18);
+        cardLayout->setSpacing(12);
+
+        QFormLayout* infoLayout = new QFormLayout();
+        infoLayout->setSpacing(8);
+        infoLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+        QLabel* symptomsLabel = new QLabel(
+            symptomNames.isEmpty() ? QStringLiteral("None recorded") : symptomNames.join(QStringLiteral(", ")),
+            card
+        );
+        symptomsLabel->setWordWrap(true);
+
+        infoLayout->addRow(QStringLiteral("Patient:"), new QLabel(patientName, card));
+        infoLayout->addRow(QStringLiteral("Department:"), new QLabel(deptName, card));
+        infoLayout->addRow(QStringLiteral("Doctor:"), new QLabel(docName, card));
+        infoLayout->addRow(QStringLiteral("Date & Time:"), new QLabel(
+            QStringLiteral("%1 at %2").arg(QString::fromStdString(appt.getAppointmentDate()), QString::fromStdString(appt.getAppointmentTime())),
+            card
+        ));
+        infoLayout->addRow(QStringLiteral("Symptoms:"), symptomsLabel);
+        cardLayout->addLayout(infoLayout);
+
+        QFrame* divider = new QFrame(card);
+        divider->setObjectName(QStringLiteral("cardDivider"));
+        divider->setFrameShape(QFrame::HLine);
+        cardLayout->addWidget(divider);
+
+        QLabel* verdictHeading = new QLabel(QStringLiteral("Consultation Verdict"), card);
+        verdictHeading->setObjectName(QStringLiteral("cardTitle"));
+        cardLayout->addWidget(verdictHeading);
+
+        QTextEdit* verdictBox = new QTextEdit(card);
+        verdictBox->setReadOnly(true);
+        verdictBox->setPlainText(QString::fromStdString(appt.getVerdict()));
+        verdictBox->setMinimumHeight(110);
+        cardLayout->addWidget(verdictBox, 1);
+
+        rootLayout->addWidget(card, 1);
+
+        QHBoxLayout* closeLayout = new QHBoxLayout();
+        closeLayout->addStretch(1);
+        QPushButton* closeButton = new QPushButton(QStringLiteral("Close"), this);
+        closeButton->setProperty("variant", QStringLiteral("secondary"));
+        closeButton->setCursor(Qt::PointingHandCursor);
+        connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
+        closeLayout->addWidget(closeButton);
+        rootLayout->addLayout(closeLayout);
+    }
+};
+} // namespace
+
+AppointmentsPage::AppointmentsPage(HospitalSystem& hospital, QWidget* parent)
+    : QWidget(parent)
+    , m_hospital(hospital)
+    , m_searchInput(nullptr)
+    , m_statusFilter(nullptr)
+    , m_countLabel(nullptr)
+    , m_table(nullptr)
+    , m_bookButton(nullptr)
+    , m_editButton(nullptr)
+    , m_checkInButton(nullptr)
+    , m_detailsButton(nullptr)
+    , m_cancelButton(nullptr)
+{
+    setupUi();
+    refresh();
+}
+
+void AppointmentsPage::setupUi()
+{
+    QVBoxLayout* rootLayout = new QVBoxLayout(this);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(16);
+
+    QFrame* toolbarCard = new QFrame(this);
+    toolbarCard->setObjectName(QStringLiteral("sectionCard"));
+    QHBoxLayout* toolbarLayout = new QHBoxLayout(toolbarCard);
+    toolbarLayout->setContentsMargins(20, 14, 20, 14);
+    toolbarLayout->setSpacing(10);
+
+    m_searchInput = new QLineEdit(toolbarCard);
+    m_searchInput->setPlaceholderText(QStringLiteral("Search by Appt ID, patient, or department..."));
+    m_searchInput->setMinimumWidth(220);
+    connect(m_searchInput, &QLineEdit::textChanged, this, &AppointmentsPage::onFilterChanged);
+    toolbarLayout->addWidget(m_searchInput, 1);
+
+    m_statusFilter = new QComboBox(toolbarCard);
+    m_statusFilter->addItems({
+        QStringLiteral("All Statuses"),
+        QStringLiteral("Scheduled"),
+        QStringLiteral("Waiting"),
+        QStringLiteral("Assigned"),
+        QStringLiteral("Completed"),
+        QStringLiteral("Cancelled")
+    });
+    m_statusFilter->setMinimumWidth(140);
+    connect(m_statusFilter, &QComboBox::currentIndexChanged, this, &AppointmentsPage::onFilterChanged);
+    toolbarLayout->addWidget(m_statusFilter);
+
+    m_countLabel = new QLabel(toolbarCard);
+    m_countLabel->setObjectName(QStringLiteral("cardDescription"));
+    toolbarLayout->addWidget(m_countLabel);
+
+    toolbarLayout->addSpacing(6);
+
+    m_bookButton = new QPushButton(QStringLiteral("Book Appointment"), toolbarCard);
+    m_bookButton->setCursor(Qt::PointingHandCursor);
+    connect(m_bookButton, &QPushButton::clicked, this, &AppointmentsPage::onBookAppointment);
+    toolbarLayout->addWidget(m_bookButton);
+
+    m_editButton = new QPushButton(QStringLiteral("Edit"), toolbarCard);
+    m_editButton->setProperty("variant", QStringLiteral("secondary"));
+    m_editButton->setCursor(Qt::PointingHandCursor);
+    m_editButton->setEnabled(false);
+    connect(m_editButton, &QPushButton::clicked, this, &AppointmentsPage::onEditAppointment);
+    toolbarLayout->addWidget(m_editButton);
+
+    m_checkInButton = new QPushButton(QStringLiteral("Check In"), toolbarCard);
+    m_checkInButton->setProperty("variant", QStringLiteral("secondary"));
+    m_checkInButton->setCursor(Qt::PointingHandCursor);
+    m_checkInButton->setEnabled(false);
+    connect(m_checkInButton, &QPushButton::clicked, this, &AppointmentsPage::onCheckInAppointment);
+    toolbarLayout->addWidget(m_checkInButton);
+
+    m_detailsButton = new QPushButton(QStringLiteral("Details"), toolbarCard);
+    m_detailsButton->setProperty("variant", QStringLiteral("secondary"));
+    m_detailsButton->setCursor(Qt::PointingHandCursor);
+    m_detailsButton->setEnabled(false);
+    connect(m_detailsButton, &QPushButton::clicked, this, &AppointmentsPage::onViewDetails);
+    toolbarLayout->addWidget(m_detailsButton);
+
+    m_cancelButton = new QPushButton(QStringLiteral("Cancel"), toolbarCard);
+    m_cancelButton->setProperty("variant", QStringLiteral("destructive"));
+    m_cancelButton->setCursor(Qt::PointingHandCursor);
+    m_cancelButton->setEnabled(false);
+    connect(m_cancelButton, &QPushButton::clicked, this, &AppointmentsPage::onCancelAppointment);
+    toolbarLayout->addWidget(m_cancelButton);
+
+    rootLayout->addWidget(toolbarCard);
+
+    QFrame* tableCard = new QFrame(this);
+    tableCard->setObjectName(QStringLiteral("sectionCard"));
+    QVBoxLayout* tableLayout = new QVBoxLayout(tableCard);
+    tableLayout->setContentsMargins(20, 18, 20, 18);
+    tableLayout->setSpacing(12);
+
+    m_table = new QTableWidget(0, 8, tableCard);
+    m_table->setHorizontalHeaderLabels({
+        QStringLiteral("ID"),
+        QStringLiteral("Patient"),
+        QStringLiteral("Department"),
+        QStringLiteral("Doctor"),
+        QStringLiteral("Date"),
+        QStringLiteral("Time"),
+        QStringLiteral("Symptoms"),
+        QStringLiteral("Status")
+    });
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_table->setAlternatingRowColors(true);
+    m_table->setShowGrid(true);
+    m_table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_table->setTextElideMode(Qt::ElideRight);
+    m_table->setWordWrap(false);
+    m_table->verticalHeader()->setVisible(false);
+    m_table->verticalHeader()->setDefaultSectionSize(38);
+    m_table->viewport()->installEventFilter(this);
+
+    QHeaderView* header = m_table->horizontalHeader();
+    header->setStretchLastSection(false);
+    header->setSectionResizeMode(0, QHeaderView::Fixed);
+    header->setSectionResizeMode(1, QHeaderView::Stretch);
+    header->setSectionResizeMode(2, QHeaderView::Stretch);
+    header->setSectionResizeMode(3, QHeaderView::Stretch);
+    header->setSectionResizeMode(4, QHeaderView::Fixed);
+    header->setSectionResizeMode(5, QHeaderView::Fixed);
+    header->setSectionResizeMode(6, QHeaderView::Fixed);
+    header->setSectionResizeMode(7, QHeaderView::Fixed);
+
+    m_table->setColumnWidth(0, 58);
+    m_table->setColumnWidth(4, 100);
+    m_table->setColumnWidth(5, 68);
+    m_table->setColumnWidth(6, 180);
+    m_table->setColumnWidth(7, 98);
+
+    connect(m_table, &QTableWidget::itemSelectionChanged, this, &AppointmentsPage::onSelectionChanged);
+    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { onViewDetails(); });
+
+    tableLayout->addWidget(m_table);
+    rootLayout->addWidget(tableCard, 1);
+}
+
+bool AppointmentsPage::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_table->viewport() && event->type() == QEvent::MouseButtonPress)
+    {
+        QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+        if (!m_table->indexAt(mouseEvent->pos()).isValid())
+        {
+            m_table->clearSelection();
+            m_table->setCurrentIndex(QModelIndex());
+            return true;
+        }
+    }
+
+    return QWidget::eventFilter(watched, event);
+}
+
+void AppointmentsPage::refresh()
+{
+    const int previousId = selectedAppointmentId();
+    const bool isDark = qApp && qApp->property("mediassistDarkTheme").toBool();
+
+    vector<Appointment> appointments = m_hospital.getAllAppointments();
+    std::sort(appointments.begin(), appointments.end(), [](const Appointment& a, const Appointment& b) {
+        return a.getAppointmentID() < b.getAppointmentID();
+    });
+
+    m_table->setRowCount(static_cast<int>(appointments.size()));
+
+    int rowToSelect = -1;
+    for (int row = 0; row < static_cast<int>(appointments.size()); ++row)
+    {
+        const Appointment& appt = appointments[row];
+
+        QString patientName = QStringLiteral("Patient #%1").arg(appt.getPatientID());
+        if (const Patient* p = m_hospital.findPatient(appt.getPatientID()))
+        {
+            patientName = QString::fromStdString(p->getName());
+        }
+
+        QString deptName = QStringLiteral("Dept #%1").arg(appt.getDepartmentID());
+        if (Department* d = m_hospital.findDepartment(appt.getDepartmentID()))
+        {
+            deptName = QString::fromStdString(d->getName());
+        }
+
+        QString docName = QStringLiteral("Unassigned");
+        if (appt.hasAssignedDoctor())
+        {
+            if (Doctor* doc = m_hospital.findDoctor(appt.getDoctorID()))
+            {
+                docName = QString::fromStdString(doc->getName());
+            }
+            else
+            {
+                docName = QStringLiteral("Doctor #%1").arg(appt.getDoctorID());
+            }
+        }
+
+        QStringList symptomNames;
+        const vector<Symptom>& syms = appt.getSymptoms();
+        for (size_t i = 0; i < syms.size(); ++i)
+        {
+            symptomNames << QString::fromStdString(m_hospital.symptomToString(syms[i]));
+        }
+
+        const QString statusText = QString::fromStdString(appt.getStatus());
+
+        QTableWidgetItem* idItem = new QTableWidgetItem(QString::number(appt.getAppointmentID()));
+        idItem->setData(Qt::UserRole, appt.getAppointmentID());
+
+        QTableWidgetItem* statusItem = new QTableWidgetItem(statusText);
+        QFont statusFont = statusItem->font();
+        statusFont.setBold(true);
+        statusItem->setFont(statusFont);
+        statusItem->setForeground(appointmentStatusColor(statusText, isDark));
+
+        m_table->setItem(row, 0, idItem);
+        m_table->setItem(row, 1, new QTableWidgetItem(patientName));
+        m_table->setItem(row, 2, new QTableWidgetItem(deptName));
+        m_table->setItem(row, 3, new QTableWidgetItem(docName));
+        m_table->setItem(row, 4, new QTableWidgetItem(QString::fromStdString(appt.getAppointmentDate())));
+        m_table->setItem(row, 5, new QTableWidgetItem(QString::fromStdString(appt.getAppointmentTime())));
+        m_table->setItem(row, 6, new QTableWidgetItem(symptomNames.join(QStringLiteral(", "))));
+        m_table->setItem(row, 7, statusItem);
+
+        if (appt.getAppointmentID() == previousId)
+        {
+            rowToSelect = row;
+        }
+    }
+
+    if (rowToSelect >= 0)
+    {
+        m_table->selectRow(rowToSelect);
+    }
+    else
+    {
+        m_table->clearSelection();
+    }
+
+    applyFilter();
+    onSelectionChanged();
+}
+
+void AppointmentsPage::applyFilter()
+{
+    const QString query = m_searchInput->text().trimmed().toLower();
+    const QString statusChoice = m_statusFilter->currentText();
+    const bool filterByStatus = (m_statusFilter->currentIndex() > 0);
+
+    const int totalRows = m_table->rowCount();
+    int visibleRows = 0;
+
+    for (int row = 0; row < totalRows; ++row)
+    {
+        const QString idText = m_table->item(row, 0)->text().toLower();
+        const QString patientText = m_table->item(row, 1)->text().toLower();
+        const QString deptText = m_table->item(row, 2)->text().toLower();
+        const QString statusText = m_table->item(row, 7)->text();
+
+        const bool matchesQuery = query.isEmpty() || idText.contains(query) || patientText.contains(query) || deptText.contains(query);
+        const bool matchesStatus = !filterByStatus || (statusText == statusChoice);
+        const bool match = matchesQuery && matchesStatus;
+
+        m_table->setRowHidden(row, !match);
+        if (match)
+        {
+            visibleRows++;
+        }
+        else if (m_table->item(row, 0) && m_table->item(row, 0)->isSelected())
+        {
+            m_table->clearSelection();
+        }
+    }
+
+    m_countLabel->setText(QStringLiteral("%1 of %2 appointments").arg(visibleRows).arg(totalRows));
+}
+
+int AppointmentsPage::selectedAppointmentId() const
+{
+    const QList<QTableWidgetItem*> selected = m_table->selectedItems();
+    if (selected.isEmpty())
+    {
+        return -1;
+    }
+
+    int row = selected.first()->row();
+    QTableWidgetItem* idItem = m_table->item(row, 0);
+    return idItem ? idItem->data(Qt::UserRole).toInt() : -1;
+}
+
+QString AppointmentsPage::selectedAppointmentStatus() const
+{
+    const QList<QTableWidgetItem*> selected = m_table->selectedItems();
+    if (selected.isEmpty())
+    {
+        return QString();
+    }
+
+    int row = selected.first()->row();
+    QTableWidgetItem* statusItem = m_table->item(row, 7);
+    return statusItem ? statusItem->text() : QString();
+}
+
+void AppointmentsPage::onFilterChanged()
+{
+    applyFilter();
+}
+
+void AppointmentsPage::onSelectionChanged()
+{
+    const bool hasSelection = (selectedAppointmentId() > 0);
+    const QString status = selectedAppointmentStatus();
+    const bool isScheduled = (status == QStringLiteral("Scheduled"));
+    const bool isCancellable = isScheduled ||
+                               (status == QStringLiteral("Waiting")) ||
+                               (status == QStringLiteral("Assigned"));
+
+    m_editButton->setEnabled(hasSelection && isScheduled);
+    m_checkInButton->setEnabled(hasSelection && isScheduled);
+    m_detailsButton->setEnabled(hasSelection);
+    m_cancelButton->setEnabled(hasSelection && isCancellable);
+}
+
+void AppointmentsPage::onBookAppointment()
+{
+    if (m_hospital.getAllPatients().empty())
+    {
+        QMessageBox::information(this, QStringLiteral("No Patients"), QStringLiteral("Please register a patient before booking an appointment."));
+        return;
+    }
+    if (m_hospital.getAllDepartments().empty())
+    {
+        QMessageBox::information(this, QStringLiteral("No Departments"), QStringLiteral("Please create a department before booking an appointment."));
+        return;
+    }
+
+    BookAppointmentDialog dialog(m_hospital, this);
+    if (dialog.exec() != QDialog::Accepted)
+    {
+        return;
+    }
+
+    int newId = m_hospital.createAppointment(
+        dialog.patientId(),
+        dialog.departmentId(),
+        dialog.selectedSymptoms(),
+        dialog.dateText().toStdString(),
+        dialog.timeText().toStdString()
+    );
+
+    if (newId <= 0)
+    {
+        QMessageBox::warning(this, QStringLiteral("Booking Failed"), QStringLiteral("Could not create appointment. Verify all fields."));
+        return;
+    }
+
+    refresh();
+
+    for (int row = 0; row < m_table->rowCount(); ++row)
+    {
+        if (m_table->item(row, 0)->data(Qt::UserRole).toInt() == newId)
+        {
+            m_table->selectRow(row);
+            break;
+        }
+    }
+}
+
+void AppointmentsPage::onEditAppointment()
+{
+    int apptId = selectedAppointmentId();
+    if (apptId <= 0)
+    {
+        return;
+    }
+
+    const Appointment* appt = m_hospital.findAppointment(apptId);
+    if (!appt || appt->getStatus() != "Scheduled")
+    {
+        QMessageBox::warning(this, QStringLiteral("Edit Unavailable"), QStringLiteral("Only Scheduled appointments can be edited."));
+        refresh();
+        return;
+    }
+
+    EditAppointmentDialog dialog(m_hospital, *appt, this);
+    if (dialog.exec() != QDialog::Accepted)
+    {
+        return;
+    }
+
+    bool ok = true;
+    if (!m_hospital.updateAppointmentDate(apptId, dialog.dateText().toStdString())) ok = false;
+    if (!m_hospital.updateAppointmentTime(apptId, dialog.timeText().toStdString())) ok = false;
+
+    const vector<Symptom> oldSymptoms = appt->getSymptoms();
+    const vector<Symptom> newSymptoms = dialog.selectedSymptoms();
+
+    // Add newly checked symptoms before removing unchecked ones so >= 1 symptom invariant holds
+    for (Symptom sym : newSymptoms)
+    {
+        if (std::find(oldSymptoms.begin(), oldSymptoms.end(), sym) == oldSymptoms.end())
+        {
+            if (!m_hospital.addSymptomToAppointment(apptId, sym)) ok = false;
+        }
+    }
+    for (Symptom sym : oldSymptoms)
+    {
+        if (std::find(newSymptoms.begin(), newSymptoms.end(), sym) == newSymptoms.end())
+        {
+            if (!m_hospital.removeSymptomFromAppointment(apptId, sym)) ok = false;
+        }
+    }
+
+    if (!ok)
+    {
+        QMessageBox::warning(this, QStringLiteral("Update Warning"), QStringLiteral("Some appointment changes could not be applied."));
+    }
+
+    refresh();
+}
+
+void AppointmentsPage::onCheckInAppointment()
+{
+    int apptId = selectedAppointmentId();
+    if (apptId <= 0)
+    {
+        return;
+    }
+
+    CheckInResult result{};
+    if (!m_hospital.checkInAppointment(apptId, result))
+    {
+        QMessageBox::warning(
+            this,
+            QStringLiteral("Check-In Failed"),
+            QString::fromStdString(result.message.empty() ? string("Could not check in appointment.") : result.message)
+        );
+        refresh();
+        return;
+    }
+
+    QString priorityName = (result.priority == Priority::Urgent)
+        ? QStringLiteral("Urgent (MaxHeap)")
+        : QStringLiteral("Routine (FIFO Queue)");
+
+    QMessageBox::information(
+        this,
+        QStringLiteral("Check-In Complete"),
+        QStringLiteral("Appointment #%1 checked into %2.\nPriority: %3 (Score: %4)")
+            .arg(result.appointmentID)
+            .arg(QString::fromStdString(result.departmentName))
+            .arg(priorityName)
+            .arg(result.triageScore)
+    );
+
+    refresh();
+}
+
+void AppointmentsPage::onViewDetails()
+{
+    int apptId = selectedAppointmentId();
+    if (apptId <= 0)
+    {
+        return;
+    }
+
+    const Appointment* appt = m_hospital.findAppointment(apptId);
+    if (!appt)
+    {
+        refresh();
+        return;
+    }
+
+    AppointmentDetailDialog dialog(m_hospital, *appt, this);
+    dialog.exec();
+}
+
+void AppointmentsPage::onCancelAppointment()
+{
+    int apptId = selectedAppointmentId();
+    if (apptId <= 0)
+    {
+        return;
+    }
+
+    QMessageBox::StandardButton confirm = QMessageBox::question(
+        this,
+        QStringLiteral("Confirm Cancellation"),
+        QStringLiteral("Cancel appointment #%1? This cannot be undone.").arg(apptId),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No
+    );
+
+    if (confirm != QMessageBox::Yes)
+    {
+        return;
+    }
+
+    if (!m_hospital.cancelAppointment(apptId))
+    {
+        QMessageBox::warning(
+            this,
+            QStringLiteral("Cancellation Failed"),
+            QStringLiteral("Could not cancel appointment #%1.").arg(apptId)
+        );
+        return;
+    }
+
+    refresh();
+}
+

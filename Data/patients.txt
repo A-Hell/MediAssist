@@ -1,5 +1,5 @@
 MEDIASSIST_PATIENTS_V1
-PatientCount 2
+PatientCount 3
 
 PatientID 1
 Name "Armaghan Lodhi"
@@ -18,3 +18,12 @@ Phone "0334-919453"
 Address "Fast Uni"
 Height 160
 Weight 48
+
+PatientID 3
+Name "Mohaib"
+Age 21
+Gender "Male"
+Phone "0300-1234567"
+Address "DHA Phase 11"
+Height 175
+Weight 75

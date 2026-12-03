@@ -1,9 +1,234 @@
 #include "ThemeManager.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QComboBox>
+#include <QEasingCurve>
+#include <QEvent>
 #include <QFont>
+#include <QPainter>
+#include <QPixmap>
+#include <QPointer>
+#include <QProxyStyle>
 #include <QStyleFactory>
+#include <QVariantAnimation>
 #include <QWidget>
+
+namespace
+{
+class ChevronOverlay : public QWidget
+{
+public:
+    explicit ChevronOverlay(QComboBox* combo)
+        : QWidget(combo)
+        , m_combo(combo)
+        , m_angle(0.0)
+        , m_lightPixmap(QStringLiteral(":/assets/chevron-down-light.png"))
+        , m_darkPixmap(QStringLiteral(":/assets/chevron-down-dark.png"))
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        setAttribute(Qt::WA_NoSystemBackground, true);
+    }
+
+    void setAngle(qreal angle)
+    {
+        m_angle = angle;
+        update();
+    }
+
+    qreal angle() const { return m_angle; }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        if (!m_combo)
+        {
+            return;
+        }
+
+        const bool isDark = qApp && qApp->property("mediassistDarkTheme").toBool();
+        const QPixmap& pixmap = isDark ? m_darkPixmap : m_lightPixmap;
+        if (pixmap.isNull())
+        {
+            return;
+        }
+
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        if (!m_combo->isEnabled())
+        {
+            painter.setOpacity(0.45);
+        }
+
+        const QPointF center(width() / 2.0, height() / 2.0);
+        painter.translate(center);
+        painter.rotate(m_angle);
+        const QRectF targetRect(-6.0, -6.0, 12.0, 12.0);
+        painter.drawPixmap(targetRect, pixmap, QRectF(pixmap.rect()));
+    }
+
+private:
+    QPointer<QComboBox> m_combo;
+    qreal m_angle;
+    QPixmap m_lightPixmap;
+    QPixmap m_darkPixmap;
+};
+
+class ComboChevronAnimator : public QObject
+{
+public:
+    explicit ComboChevronAnimator(QComboBox* combo)
+        : QObject(combo)
+        , m_combo(combo)
+        , m_overlay(new ChevronOverlay(combo))
+        , m_popupWindow(combo->view() ? combo->view()->window() : nullptr)
+        , m_animation(new QVariantAnimation(this))
+    {
+        setObjectName(QStringLiteral("mediassistComboChevronAnimator"));
+        m_animation->setDuration(140);
+        m_animation->setEasingCurve(QEasingCurve::OutCubic);
+
+        connect(m_animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
+            if (m_overlay)
+            {
+                m_overlay->setAngle(value.toReal());
+            }
+        });
+
+        combo->installEventFilter(this);
+        if (m_popupWindow)
+        {
+            m_popupWindow->installEventFilter(this);
+        }
+
+        syncOverlayGeometry();
+    }
+
+    ~ComboChevronAnimator() override
+    {
+        if (m_animation)
+        {
+            m_animation->stop();
+        }
+        if (m_popupWindow)
+        {
+            m_popupWindow->removeEventFilter(this);
+        }
+        if (m_combo)
+        {
+            m_combo->removeEventFilter(this);
+        }
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (!m_combo || !m_overlay)
+        {
+            if (m_animation)
+            {
+                m_animation->stop();
+            }
+            return false;
+        }
+
+        if (watched == m_combo)
+        {
+            if (event->type() == QEvent::Resize || event->type() == QEvent::Show)
+            {
+                syncOverlayGeometry();
+            }
+            else if (event->type() == QEvent::EnabledChange)
+            {
+                m_overlay->update();
+            }
+        }
+        else if (m_popupWindow && watched == m_popupWindow)
+        {
+            if (event->type() == QEvent::Show)
+            {
+                animateTo(180.0);
+            }
+            else if (event->type() == QEvent::Hide)
+            {
+                if (m_combo->isVisible())
+                {
+                    animateTo(0.0);
+                }
+                else
+                {
+                    m_animation->stop();
+                    m_overlay->setAngle(0.0);
+                }
+            }
+        }
+
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    void syncOverlayGeometry()
+    {
+        if (!m_combo || !m_overlay)
+        {
+            return;
+        }
+        const int buttonWidth = 28;
+        m_overlay->setGeometry(m_combo->width() - buttonWidth, 1, buttonWidth - 1, qMax(1, m_combo->height() - 2));
+        m_overlay->raise();
+    }
+
+    void animateTo(qreal targetAngle)
+    {
+        if (!m_overlay || !m_animation)
+        {
+            return;
+        }
+        m_animation->stop();
+        m_animation->setStartValue(m_overlay->angle());
+        m_animation->setEndValue(targetAngle);
+        m_animation->start();
+    }
+
+    QPointer<QComboBox> m_combo;
+    QPointer<ChevronOverlay> m_overlay;
+    QPointer<QWidget> m_popupWindow;
+    QVariantAnimation* m_animation;
+};
+
+class ClinicalStyle : public QProxyStyle
+{
+public:
+    explicit ClinicalStyle(QStyle* baseStyle)
+        : QProxyStyle(baseStyle)
+    {
+    }
+
+    void polish(QWidget* widget) override
+    {
+        QProxyStyle::polish(widget);
+        if (QComboBox* combo = qobject_cast<QComboBox*>(widget))
+        {
+            if (!combo->findChild<QObject*>(QStringLiteral("mediassistComboChevronAnimator"), Qt::FindDirectChildrenOnly))
+            {
+                new ComboChevronAnimator(combo);
+            }
+        }
+    }
+
+    int styleHint(StyleHint hint, const QStyleOption* option = nullptr,
+                  const QWidget* widget = nullptr, QStyleHintReturn* returnData = nullptr) const override
+    {
+        // Drop menus cleanly below the combo box instead of overlapping the input
+        if (hint == QStyle::SH_ComboBox_Popup)
+        {
+            return 0;
+        }
+        return QProxyStyle::styleHint(hint, option, widget, returnData);
+    }
+};
+} // namespace
 
 ThemeManager::ThemeManager()
     : m_currentTheme(Theme::ClinicalLight)
@@ -42,16 +267,19 @@ void ThemeManager::applyTheme(QApplication* app)
         return;
     }
 
-    // Apply Fusion style and base font once at startup so theme toggles do not re-broadcast font/native-style resets
+    // Apply Fusion style (with non-overlapping combo popups) and base font once at startup
     if (!m_initialized)
     {
         if (QStyle* fusionStyle = QStyleFactory::create(QStringLiteral("Fusion")))
         {
-            app->setStyle(fusionStyle);
+            app->setStyle(new ClinicalStyle(fusionStyle));
         }
+        QApplication::setEffectEnabled(Qt::UI_AnimateCombo, true);
         app->setFont(QFont(QStringLiteral("Segoe UI"), 10));
         m_initialized = true;
     }
+
+    app->setProperty("mediassistDarkTheme", isDarkTheme());
 
     const QString& targetStyleSheet = isDarkTheme() ? m_darkStyleSheet : m_lightStyleSheet;
 
@@ -265,13 +493,73 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             background-color: {{SURFACE_BG}};
         }
 
-        QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit {
+        QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit, QListWidget {
             background-color: {{SURFACE_BG}};
             color: {{TEXT_PRIMARY}};
             border: 1px solid {{BORDER}};
             border-radius: 8px;
             padding: 7px 10px;
             font-size: 13px;
+        }
+
+        QListWidget {
+            outline: none;
+        }
+
+        QListWidget::item {
+            padding: 6px 8px;
+            border-radius: 6px;
+            color: {{TEXT_PRIMARY}};
+        }
+
+        QListWidget::item:hover {
+            background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_PRIMARY}};
+        }
+
+        QListWidget::item:selected {
+            background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_PRIMARY}};
+        }
+
+        QListWidget::indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            border: 1px solid {{DIVIDER}};
+            background-color: {{SURFACE_BG}};
+        }
+
+        QListWidget::indicator:hover {
+            border-color: {{TEAL}};
+        }
+
+        QListWidget::indicator:checked {
+            border: 1px solid {{TEAL}};
+            background-color: {{TEAL}};
+            image: url(:/assets/check-white.png);
+        }
+
+        QScrollBar:vertical {
+            background: transparent;
+            width: 8px;
+            margin: 2px;
+        }
+
+        QScrollBar::handle:vertical {
+            background: {{DIVIDER}};
+            border-radius: 4px;
+            min-height: 24px;
+        }
+
+        QScrollBar::handle:vertical:hover {
+            background: {{TEAL}};
+        }
+
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+            height: 0px;
+            background: transparent;
         }
 
         QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
@@ -322,6 +610,10 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             padding-right: 30px;
         }
 
+        QComboBox:on {
+            border-color: {{TEAL}};
+        }
+
         QComboBox::drop-down {
             subcontrol-origin: border;
             subcontrol-position: top right;
@@ -337,17 +629,36 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
         }
 
         QComboBox::down-arrow {
-            image: url({{DOWN_ARROW}});
-            width: 12px;
-            height: 12px;
+            image: none;
+            width: 0px;
+            height: 0px;
         }
 
         QComboBox QAbstractItemView {
             background-color: {{SURFACE_BG}};
             color: {{TEXT_PRIMARY}};
-            border: 1px solid {{BORDER}};
+            border: 1px solid {{DIVIDER}};
+            border-radius: 8px;
+            padding: 4px;
+            outline: none;
             selection-background-color: {{TEAL}};
             selection-color: #FFFFFF;
+        }
+
+        QComboBox QAbstractItemView::item {
+            min-height: 28px;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        QComboBox QAbstractItemView::item:hover {
+            background-color: {{SURFACE_ALT_BG}};
+            color: {{TEXT_PRIMARY}};
+        }
+
+        QComboBox QAbstractItemView::item:selected {
+            background-color: {{TEAL}};
+            color: #FFFFFF;
         }
 
         /* Tables */

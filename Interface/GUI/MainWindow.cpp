@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "AppointmentsPage.h"
 #include "PatientsPage.h"
 
 #include <QApplication>
@@ -22,6 +23,7 @@ MainWindow::MainWindow(HospitalSystem& hospital, QWidget* parent)
     , m_navGroup(nullptr)
     , m_stackedWidget(nullptr)
     , m_patientsPage(nullptr)
+    , m_appointmentsPage(nullptr)
     , m_pageTitleLabel(nullptr)
     , m_pageSubtitleLabel(nullptr)
     , m_themeToggleButton(nullptr)
@@ -115,6 +117,11 @@ void MainWindow::setupUi()
         {
             m_patientsPage = new PatientsPage(m_hospital, m_stackedWidget);
             m_stackedWidget->addWidget(m_patientsPage);
+        }
+        else if (i == 3)
+        {
+            m_appointmentsPage = new AppointmentsPage(m_hospital, m_stackedWidget);
+            m_stackedWidget->addWidget(m_appointmentsPage);
         }
         else
         {
@@ -317,6 +324,10 @@ void MainWindow::selectPage(int index)
     {
         m_patientsPage->refresh();
     }
+    else if (index == 3 && m_appointmentsPage)
+    {
+        m_appointmentsPage->refresh();
+    }
 }
 
 void MainWindow::onNavigationClicked(int index)
@@ -329,4 +340,9 @@ void MainWindow::onThemeToggled()
     m_themeManager.toggleTheme();
     m_themeManager.applyTheme(qApp);
     m_themeToggleButton->setText(m_themeManager.toggleButtonLabel());
+
+    if (m_stackedWidget && m_stackedWidget->currentIndex() == 3 && m_appointmentsPage)
+    {
+        m_appointmentsPage->refresh();
+    }
 }

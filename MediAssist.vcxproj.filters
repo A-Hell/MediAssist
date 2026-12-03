@@ -78,6 +78,9 @@
     <ClCompile Include="Interface\GUI .cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
+    <ClCompile Include="Interface\GUI\AppointmentsPage.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
     <ClCompile Include="Interface\GUI\MainWindow.cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
@@ -125,6 +128,9 @@
     <ClInclude Include="Interface\GUI.h">
       <Filter>Header Files\Interface</Filter>
     </ClInclude>
+    <QtMoc Include="Interface\GUI\AppointmentsPage.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
     <QtMoc Include="Interface\GUI\MainWindow.h">
       <Filter>Header Files\Interface</Filter>
     </QtMoc>

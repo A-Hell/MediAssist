@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QColor>
 #include <QComboBox>
 #include <QDialog>
@@ -222,7 +223,7 @@ public:
         }
         else
         {
-            const bool isDark = palette().window().color().lightness() < 128;
+            const bool isDark = qApp && qApp->property("mediassistDarkTheme").toBool();
 
             struct HistoryRowData
             {
@@ -662,6 +663,10 @@ void PatientsPage::applyFilter()
         {
             visibleRows++;
         }
+        else if (m_table->item(row, 0) && m_table->item(row, 0)->isSelected())
+        {
+            m_table->clearSelection();
+        }
     }
 
     m_countLabel->setText(QStringLiteral("%1 of %2 patients").arg(visibleRows).arg(totalRows));
@@ -752,13 +757,13 @@ void PatientsPage::onEditPatient()
     }
 
     bool ok = true;
-    ok = ok && m_hospital.updatePatientName(patientId, dialog.nameValue().toStdString());
-    ok = ok && m_hospital.updatePatientAge(patientId, dialog.ageValue());
-    ok = ok && m_hospital.updatePatientGender(patientId, dialog.genderValue().toStdString());
-    ok = ok && m_hospital.updatePatientPhone(patientId, dialog.phoneValue().toStdString());
-    ok = ok && m_hospital.updatePatientAddress(patientId, dialog.addressValue().toStdString());
-    ok = ok && m_hospital.updatePatientHeight(patientId, dialog.heightValue());
-    ok = ok && m_hospital.updatePatientWeight(patientId, dialog.weightValue());
+    if (!m_hospital.updatePatientName(patientId, dialog.nameValue().toStdString())) ok = false;
+    if (!m_hospital.updatePatientAge(patientId, dialog.ageValue())) ok = false;
+    if (!m_hospital.updatePatientGender(patientId, dialog.genderValue().toStdString())) ok = false;
+    if (!m_hospital.updatePatientPhone(patientId, dialog.phoneValue().toStdString())) ok = false;
+    if (!m_hospital.updatePatientAddress(patientId, dialog.addressValue().toStdString())) ok = false;
+    if (!m_hospital.updatePatientHeight(patientId, dialog.heightValue())) ok = false;
+    if (!m_hospital.updatePatientWeight(patientId, dialog.weightValue())) ok = false;
 
     if (!ok)
     {

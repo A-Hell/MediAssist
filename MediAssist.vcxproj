@@ -149,6 +149,7 @@
   <ItemGroup>
     <ClCompile Include="Interface\CLI .cpp" />
     <ClCompile Include="Interface\GUI .cpp" />
+    <ClCompile Include="Interface\GUI\AppointmentsPage.cpp" />
     <ClCompile Include="Interface\GUI\MainWindow.cpp" />
     <ClCompile Include="Interface\GUI\PatientsPage.cpp" />
     <ClCompile Include="Interface\GUI\ThemeManager.cpp" />
@@ -176,6 +177,7 @@
     <ClInclude Include="Common.h" />
     <ClInclude Include="Interface\CLI.h" />
     <ClInclude Include="Interface\GUI.h" />
+    <QtMoc Include="Interface\GUI\AppointmentsPage.h" />
     <QtMoc Include="Interface\GUI\MainWindow.h" />
     <QtMoc Include="Interface\GUI\PatientsPage.h" />
     <ClInclude Include="Interface\GUI\ThemeManager.h" />

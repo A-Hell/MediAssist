@@ -258,6 +258,7 @@ public:
     bool completeConsultation(int doctorID, int appointmentID, const string& verdict, ConsultationResult& result);
 
     void displayAllAppointments();
+    vector<Appointment> getAllAppointments() const;
     vector<Appointment> getPatientAppointmentHistory(int patientID) const;
     // ---------------- TRIAGE OPERATIONS ----------------
 
