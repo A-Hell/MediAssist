@@ -454,6 +454,13 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             border-color: {{TEAL_PRESSED}};
         }
 
+        QPushButton#compactTableButton {
+            border-radius: 7px;
+            padding: 2px 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
         QPushButton[variant="secondary"], #themeToggleButton {
             background-color: {{TOGGLE_BG}};
             color: {{TEXT_PRIMARY}};
@@ -748,6 +755,13 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             padding-right: 30px;
         }
 
+        QComboBox QLineEdit {
+            border: none;
+            background: transparent;
+            padding: 0px;
+            margin: 0px;
+        }
+
         QComboBox:on {
             border-color: {{TEAL}};
         }
@@ -772,7 +786,7 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             height: 0px;
         }
 
-        QComboBox QAbstractItemView {
+        QComboBox QAbstractItemView, #searchableComboPopup {
             background-color: {{SURFACE_BG}};
             color: {{TEXT_PRIMARY}};
             border: 1px solid {{DIVIDER}};
@@ -783,18 +797,18 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             selection-color: #FFFFFF;
         }
 
-        QComboBox QAbstractItemView::item {
+        QComboBox QAbstractItemView::item, #searchableComboPopup::item {
             min-height: 28px;
             padding: 4px 10px;
             border-radius: 6px;
         }
 
-        QComboBox QAbstractItemView::item:hover {
+        QComboBox QAbstractItemView::item:hover, #searchableComboPopup::item:hover {
             background-color: {{SURFACE_ALT_BG}};
             color: {{TEXT_PRIMARY}};
         }
 
-        QComboBox QAbstractItemView::item:selected {
+        QComboBox QAbstractItemView::item:selected, #searchableComboPopup::item:selected {
             background-color: {{TEAL}};
             color: #FFFFFF;
         }

@@ -1,4 +1,5 @@
 #include "DoctorsPage.h"
+#include "SearchableComboBox.h"
 
 #include <algorithm>
 
@@ -69,6 +70,7 @@ public:
                 d->getDepartmentId()
             );
         }
+        makeSearchableComboBox(m_departmentCombo, QStringLiteral("Select or type department..."));
 
         m_specializationEdit = new QLineEdit(this);
         m_specializationEdit->setPlaceholderText(QStringLiteral("e.g. Cardiologist"));
@@ -137,6 +139,7 @@ public:
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(saveButton);
         rootLayout->addLayout(buttonLayout);
+        adjustSize();
     }
 
     QString nameValue() const { return m_nameEdit->text().trimmed(); }
@@ -157,6 +160,12 @@ private:
         if (m_departmentCombo->count() == 0)
         {
             QMessageBox::warning(this, QStringLiteral("Validation Error"), QStringLiteral("Please create a department first."));
+            return;
+        }
+        if (resolveSearchableComboIndex(m_departmentCombo) < 0)
+        {
+            QMessageBox::warning(this, QStringLiteral("Validation Error"), QStringLiteral("Please select an existing department from the list."));
+            m_departmentCombo->setFocus();
             return;
         }
         if (specializationValue().isEmpty())

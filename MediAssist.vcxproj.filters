@@ -78,7 +78,16 @@
     <ClCompile Include="Interface\GUI .cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
+    <ClCompile Include="Interface\GUI\AppointmentsCalendarWidget.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
     <ClCompile Include="Interface\GUI\AppointmentsPage.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\GUI\DataVisualizationPage.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\GUI\DepartmentsPage.cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
     <ClCompile Include="Interface\GUI\DoctorsPage.cpp">
@@ -87,7 +96,13 @@
     <ClCompile Include="Interface\GUI\MainWindow.cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
+    <ClCompile Include="Interface\GUI\OverviewPage.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
     <ClCompile Include="Interface\GUI\PatientsPage.cpp">
+      <Filter>Resource Files\Interfaces</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\GUI\ReportsPage.cpp">
       <Filter>Resource Files\Interfaces</Filter>
     </ClCompile>
     <ClCompile Include="Interface\GUI\ThemeManager.cpp">
@@ -134,7 +149,16 @@
     <ClInclude Include="Interface\GUI.h">
       <Filter>Header Files\Interface</Filter>
     </ClInclude>
+    <QtMoc Include="Interface\GUI\AppointmentsCalendarWidget.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
     <QtMoc Include="Interface\GUI\AppointmentsPage.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
+    <QtMoc Include="Interface\GUI\DataVisualizationPage.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
+    <QtMoc Include="Interface\GUI\DepartmentsPage.h">
       <Filter>Header Files\Interface</Filter>
     </QtMoc>
     <QtMoc Include="Interface\GUI\DoctorsPage.h">
@@ -143,9 +167,21 @@
     <QtMoc Include="Interface\GUI\MainWindow.h">
       <Filter>Header Files\Interface</Filter>
     </QtMoc>
+    <QtMoc Include="Interface\GUI\OverviewPage.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
     <QtMoc Include="Interface\GUI\PatientsPage.h">
       <Filter>Header Files\Interface</Filter>
     </QtMoc>
+    <QtMoc Include="Interface\GUI\ReportsPage.h">
+      <Filter>Header Files\Interface</Filter>
+    </QtMoc>
+    <ClInclude Include="Interface\GUI\SearchableComboBox.h">
+      <Filter>Header Files\Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\GUI\SmoothScroll.h">
+      <Filter>Header Files\Interface</Filter>
+    </ClInclude>
     <ClInclude Include="Interface\GUI\ThemeManager.h">
       <Filter>Header Files\Interface</Filter>
     </ClInclude>

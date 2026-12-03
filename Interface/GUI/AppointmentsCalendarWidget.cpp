@@ -341,9 +341,9 @@ void AppointmentsCalendarWidget::renderMonthView()
             const auto it = byDate.find(key);
             if (it != byDate.end())
             {
-                const int maxVisible = 3;
                 const int total = static_cast<int>(it->second.size());
-                for (int i = 0; i < std::min(total, maxVisible); ++i)
+                const int visibleCount = (total > 3) ? 2 : total;
+                for (int i = 0; i < visibleCount; ++i)
                 {
                     const Appointment& appt = it->second[i];
                     QString patientName = QStringLiteral("Patient #%1").arg(appt.getPatientID());
@@ -360,9 +360,9 @@ void AppointmentsCalendarWidget::renderMonthView()
                         cell
                     ));
                 }
-                if (total > maxVisible)
+                if (total > 3)
                 {
-                    QLabel* moreLbl = new QLabel(QStringLiteral("+%1 more").arg(total - maxVisible), cell);
+                    QLabel* moreLbl = new QLabel(QStringLiteral("+%1 more").arg(total - visibleCount), cell);
                     moreLbl->setObjectName(QStringLiteral("cardNote"));
                     moreLbl->setStyleSheet(QStringLiteral("border: none;"));
                     cellLayout->addWidget(moreLbl);

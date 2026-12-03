@@ -1,4 +1,5 @@
 #include "DepartmentsPage.h"
+#include "SearchableComboBox.h"
 
 #include <algorithm>
 
@@ -92,6 +93,7 @@ public:
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(saveButton);
         rootLayout->addLayout(buttonLayout);
+        adjustSize();
     }
 
     QString nameValue() const { return m_nameEdit->text().trimmed(); }
@@ -236,6 +238,7 @@ public:
         addConnRow->setSpacing(8);
 
         m_targetCombo = new QComboBox(connCard);
+        makeSearchableComboBox(m_targetCombo, QStringLiteral("Select or type target department..."));
         addConnRow->addWidget(m_targetCombo, 1);
 
         m_addConnButton = new QPushButton(QStringLiteral("Add"), connCard);
@@ -400,6 +403,8 @@ private:
             );
         }
 
+        m_targetCombo->setCurrentIndex(-1);
+        m_targetCombo->clearEditText();
         m_addConnButton->setEnabled(m_targetCombo->count() > 0);
     }
 
@@ -407,6 +412,12 @@ private:
     {
         if (m_targetCombo->count() == 0)
         {
+            return;
+        }
+        if (resolveSearchableComboIndex(m_targetCombo) < 0)
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Department"), QStringLiteral("Please select an existing target department from the list."));
+            m_targetCombo->setFocus();
             return;
         }
 

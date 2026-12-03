@@ -25,6 +25,7 @@ signals:
 
 private:
     void setupUi();
+    void assignNextForDepartment(int deptId);
 
     HospitalSystem& m_hospital;
     QLabel* m_patientsValue;

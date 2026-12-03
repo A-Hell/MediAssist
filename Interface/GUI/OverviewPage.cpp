@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -150,13 +151,14 @@ void OverviewPage::setupUi()
     triageHeader->addStretch(1);
     triageLayout->addLayout(triageHeader);
 
-    m_triageTable = new QTableWidget(0, 5, triageCard);
+    m_triageTable = new QTableWidget(0, 6, triageCard);
     m_triageTable->setHorizontalHeaderLabels({
         QStringLiteral("Department"),
         QStringLiteral("Next Patient"),
         QStringLiteral("Priority"),
         QStringLiteral("Score"),
-        QStringLiteral("Waiting")
+        QStringLiteral("Waiting"),
+        QStringLiteral("Action")
     });
     m_triageTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_triageTable->setSelectionMode(QAbstractItemView::NoSelection);
@@ -167,7 +169,7 @@ void OverviewPage::setupUi()
     m_triageTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_triageTable->setTextElideMode(Qt::ElideRight);
     m_triageTable->verticalHeader()->setVisible(false);
-    m_triageTable->verticalHeader()->setDefaultSectionSize(36);
+    m_triageTable->verticalHeader()->setDefaultSectionSize(44);
 
     QHeaderView* tHeader = m_triageTable->horizontalHeader();
     tHeader->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -175,9 +177,11 @@ void OverviewPage::setupUi()
     tHeader->setSectionResizeMode(2, QHeaderView::Fixed);
     tHeader->setSectionResizeMode(3, QHeaderView::Fixed);
     tHeader->setSectionResizeMode(4, QHeaderView::Fixed);
-    m_triageTable->setColumnWidth(2, 82);
-    m_triageTable->setColumnWidth(3, 58);
-    m_triageTable->setColumnWidth(4, 68);
+    tHeader->setSectionResizeMode(5, QHeaderView::Fixed);
+    m_triageTable->setColumnWidth(2, 76);
+    m_triageTable->setColumnWidth(3, 54);
+    m_triageTable->setColumnWidth(4, 64);
+    m_triageTable->setColumnWidth(5, 96);
 
     connect(m_triageTable, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
         emit navigateRequested(2);
@@ -335,6 +339,36 @@ void OverviewPage::refresh()
         }
 
         m_triageTable->setItem(row, 4, new QTableWidgetItem(QString::number(deptWaiting)));
+
+        m_triageTable->removeCellWidget(row, 5);
+        if (hasWaiting)
+        {
+            QWidget* actionContainer = new QWidget(m_triageTable);
+            actionContainer->setAutoFillBackground(false);
+            QHBoxLayout* actionLayout = new QHBoxLayout(actionContainer);
+            // QTableWidget::item QSS padding (6px vertical, 10px horizontal) already insets cell widgets
+            actionLayout->setContentsMargins(0, 0, 0, 0);
+            actionLayout->setAlignment(Qt::AlignCenter);
+
+            QPushButton* assignBtn = new QPushButton(QStringLiteral("Assign"), actionContainer);
+            assignBtn->setObjectName(QStringLiteral("compactTableButton"));
+            assignBtn->setCursor(Qt::PointingHandCursor);
+            assignBtn->setFixedSize(68, 28);
+            assignBtn->setToolTip(QStringLiteral("Assign next eligible patient in %1")
+                                      .arg(QString::fromStdString(dept->getName())));
+            connect(assignBtn, &QPushButton::clicked, this, [this, deptId]() {
+                assignNextForDepartment(deptId);
+            });
+
+            actionLayout->addWidget(assignBtn);
+            m_triageTable->setCellWidget(row, 5, actionContainer);
+        }
+        else
+        {
+            QTableWidgetItem* emptyAction = new QTableWidgetItem(QStringLiteral("—"));
+            emptyAction->setTextAlignment(Qt::AlignCenter);
+            m_triageTable->setItem(row, 5, emptyAction);
+        }
     }
 
     m_activeTable->setRowCount(static_cast<int>(activeAppts.size()));
@@ -394,5 +428,38 @@ void OverviewPage::refresh()
 
     m_departmentsValue->setText(QString::number(departments.size()));
     m_departmentsSub->setText(QStringLiteral("%1 total doctors").arg(doctors.size()));
+}
+
+void OverviewPage::assignNextForDepartment(int deptId)
+{
+    DoctorAssignmentResult result{};
+    if (!m_hospital.assignNextPatient(deptId, result))
+    {
+        QMessageBox::warning(
+            this,
+            QStringLiteral("Assignment Failed"),
+            QString::fromStdString(result.message.empty() ? string("Could not assign next patient.") : result.message)
+        );
+        refresh();
+        return;
+    }
+
+    const QString priorityText = (result.priority == Priority::Urgent)
+        ? QStringLiteral("Urgent")
+        : QStringLiteral("Routine");
+
+    QMessageBox::information(
+        this,
+        QStringLiteral("Doctor Assigned"),
+        QStringLiteral("Assigned %1 to %2.\nAppointment #%3 (%4, Score: %5)\nDepartment: %6")
+            .arg(QString::fromStdString(result.doctorName))
+            .arg(QString::fromStdString(result.patientName))
+            .arg(result.appointmentID)
+            .arg(priorityText)
+            .arg(result.triageScore)
+            .arg(QString::fromStdString(result.departmentName))
+    );
+
+    refresh();
 }
 

@@ -1,5 +1,6 @@
 #include "AppointmentsPage.h"
 #include "AppointmentsCalendarWidget.h"
+#include "SearchableComboBox.h"
 
 #include <algorithm>
 
@@ -156,6 +157,7 @@ public:
                 p.getPatientID()
             );
         }
+        makeSearchableComboBox(m_patientCombo, QStringLiteral("Select or type patient ID / name..."));
 
         m_departmentCombo = new QComboBox(this);
         vector<Department*> departments = m_hospital.getAllDepartments();
@@ -169,6 +171,7 @@ public:
                 d->getDepartmentId()
             );
         }
+        makeSearchableComboBox(m_departmentCombo, QStringLiteral("Select or type department..."));
 
         m_dateEdit = createDatePicker(QDate::currentDate(), true, this);
         m_timeEdit = createTimePicker(QTime(9, 0), this);
@@ -207,6 +210,7 @@ public:
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(saveButton);
         rootLayout->addLayout(buttonLayout);
+        adjustSize();
     }
 
     int patientId() const { return m_patientCombo->currentData().toInt(); }
@@ -236,6 +240,11 @@ private:
         Department* dept = m_hospital.findDepartment(deptId);
         if (!dept)
         {
+            QListWidgetItem* promptItem = new QListWidgetItem(
+                QStringLiteral("Select a department to view symptoms."),
+                m_symptomsList
+            );
+            promptItem->setFlags(Qt::NoItemFlags);
             return;
         }
 
@@ -269,9 +278,21 @@ private:
             QMessageBox::warning(this, QStringLiteral("No Patients"), QStringLiteral("Please register a patient first."));
             return;
         }
+        if (resolveSearchableComboIndex(m_patientCombo) < 0)
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Patient"), QStringLiteral("Please select an existing patient from the list."));
+            m_patientCombo->setFocus();
+            return;
+        }
         if (m_departmentCombo->count() == 0)
         {
             QMessageBox::warning(this, QStringLiteral("No Departments"), QStringLiteral("No departments available."));
+            return;
+        }
+        if (resolveSearchableComboIndex(m_departmentCombo) < 0)
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Department"), QStringLiteral("Please select an existing department from the list."));
+            m_departmentCombo->setFocus();
             return;
         }
         if (!validateDateTimeNotInPast(this, m_dateEdit, m_timeEdit))
@@ -383,6 +404,7 @@ public:
         buttonLayout->addWidget(cancelButton);
         buttonLayout->addWidget(saveButton);
         rootLayout->addLayout(buttonLayout);
+        adjustSize();
     }
 
     QString dateText() const { return m_dateEdit->date().toString(QStringLiteral("yyyy-MM-dd")); }

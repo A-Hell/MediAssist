@@ -193,6 +193,7 @@
     <QtMoc Include="Interface\GUI\OverviewPage.h" />
     <QtMoc Include="Interface\GUI\PatientsPage.h" />
     <QtMoc Include="Interface\GUI\ReportsPage.h" />
+    <ClInclude Include="Interface\GUI\SearchableComboBox.h" />
     <ClInclude Include="Interface\GUI\SmoothScroll.h" />
     <ClInclude Include="Interface\GUI\ThemeManager.h" />
     <QtMoc Include="Interface\GUI\TriagePage.h" />
