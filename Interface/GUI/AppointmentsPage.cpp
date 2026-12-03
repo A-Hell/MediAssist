@@ -6,8 +6,12 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QCalendarWidget>
 #include <QColor>
 #include <QComboBox>
+#include <QDate>
+#include <QDateEdit>
+#include <QDateTime>
 #include <QDialog>
 #include <QEvent>
 #include <QFont>
@@ -27,6 +31,8 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTextEdit>
+#include <QTime>
+#include <QTimeEdit>
 #include <QVBoxLayout>
 
 #include "../../Managers/HospitalSystem.h"
@@ -46,6 +52,73 @@ QColor appointmentStatusColor(const QString& statusText, bool isDark)
     if (statusText == QStringLiteral("Cancelled"))
         return QColor(isDark ? QStringLiteral("#FC8181") : QStringLiteral("#C53030"));
     return QColor(isDark ? QStringLiteral("#EDF2F7") : QStringLiteral("#17324D"));
+}
+
+QDateEdit* createDatePicker(const QDate& initialDate, bool enforceMinToday, QWidget* parent)
+{
+    QDateEdit* edit = new QDateEdit(initialDate.isValid() ? initialDate : QDate::currentDate(), parent);
+    edit->setCalendarPopup(true);
+    edit->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
+    if (enforceMinToday)
+    {
+        edit->setMinimumDate(QDate::currentDate());
+    }
+    if (QCalendarWidget* cal = edit->calendarWidget())
+    {
+        cal->setMinimumSize(320, 250);
+        cal->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+        cal->setHorizontalHeaderFormat(QCalendarWidget::SingleLetterDayNames);
+    }
+    return edit;
+}
+
+QTimeEdit* createTimePicker(const QTime& initialTime, QWidget* parent)
+{
+    QTimeEdit* edit = new QTimeEdit(initialTime.isValid() ? initialTime : QTime(9, 0), parent);
+    edit->setDisplayFormat(QStringLiteral("hh:mm AP"));
+    edit->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    edit->setWrapping(true);
+    if (QLineEdit* inner = edit->findChild<QLineEdit*>())
+    {
+        // Match QDateEdit / QComboBox inner text offset (1px border + 10px left padding)
+        inner->setTextMargins(11, 0, 0, 0);
+    }
+    return edit;
+}
+
+bool validateDateTimeNotInPast(QWidget* parent, QDateEdit* dateEdit, QTimeEdit* timeEdit)
+{
+    const QDate date = dateEdit->date();
+    const QTime time = timeEdit->time();
+    if (!date.isValid() || !isValidDate(date.toString(QStringLiteral("yyyy-MM-dd")).toStdString()))
+    {
+        QMessageBox::warning(parent, QStringLiteral("Invalid Date"), QStringLiteral("Please select a valid date."));
+        dateEdit->setFocus();
+        return false;
+    }
+    if (!time.isValid() || !isValidTime(time.toString(QStringLiteral("HH:mm")).toStdString()))
+    {
+        QMessageBox::warning(parent, QStringLiteral("Invalid Time"), QStringLiteral("Please select a valid 24-hour time."));
+        timeEdit->setFocus();
+        return false;
+    }
+
+    const QDateTime selected(date, QTime(time.hour(), time.minute()));
+    const QDateTime now(QDate::currentDate(), QTime(QTime::currentTime().hour(), QTime::currentTime().minute()));
+    if (selected < now)
+    {
+        QMessageBox::warning(
+            parent,
+            QStringLiteral("Invalid Schedule Time"),
+            QStringLiteral("Appointments cannot be scheduled in the past. Please choose a current or future date and time.")
+        );
+        if (date < QDate::currentDate())
+            dateEdit->setFocus();
+        else
+            timeEdit->setFocus();
+        return false;
+    }
+    return true;
 }
 
 class BookAppointmentDialog : public QDialog
@@ -97,13 +170,8 @@ public:
             );
         }
 
-        m_dateEdit = new QLineEdit(this);
-        m_dateEdit->setPlaceholderText(QStringLiteral("YYYY-MM-DD"));
-        m_dateEdit->setMaxLength(10);
-
-        m_timeEdit = new QLineEdit(this);
-        m_timeEdit->setPlaceholderText(QStringLiteral("HH:MM (24-hour)"));
-        m_timeEdit->setMaxLength(5);
+        m_dateEdit = createDatePicker(QDate::currentDate(), true, this);
+        m_timeEdit = createTimePicker(QTime(9, 0), this);
 
         m_symptomsList = new QListWidget(this);
         m_symptomsList->setMinimumHeight(160);
@@ -143,8 +211,8 @@ public:
 
     int patientId() const { return m_patientCombo->currentData().toInt(); }
     int departmentId() const { return m_departmentCombo->currentData().toInt(); }
-    QString dateText() const { return m_dateEdit->text().trimmed(); }
-    QString timeText() const { return m_timeEdit->text().trimmed(); }
+    QString dateText() const { return m_dateEdit->date().toString(QStringLiteral("yyyy-MM-dd")); }
+    QString timeText() const { return m_timeEdit->time().toString(QStringLiteral("HH:mm")); }
 
     vector<Symptom> selectedSymptoms() const
     {
@@ -206,16 +274,8 @@ private:
             QMessageBox::warning(this, QStringLiteral("No Departments"), QStringLiteral("No departments available."));
             return;
         }
-        if (!isValidDate(dateText().toStdString()))
+        if (!validateDateTimeNotInPast(this, m_dateEdit, m_timeEdit))
         {
-            QMessageBox::warning(this, QStringLiteral("Invalid Date"), QStringLiteral("Please enter a valid date in YYYY-MM-DD format."));
-            m_dateEdit->setFocus();
-            return;
-        }
-        if (!isValidTime(timeText().toStdString()))
-        {
-            QMessageBox::warning(this, QStringLiteral("Invalid Time"), QStringLiteral("Please enter a valid 24-hour time in HH:MM format."));
-            m_timeEdit->setFocus();
             return;
         }
         if (selectedSymptoms().empty())
@@ -230,8 +290,8 @@ private:
     HospitalSystem& m_hospital;
     QComboBox* m_patientCombo;
     QComboBox* m_departmentCombo;
-    QLineEdit* m_dateEdit;
-    QLineEdit* m_timeEdit;
+    QDateEdit* m_dateEdit;
+    QTimeEdit* m_timeEdit;
     QListWidget* m_symptomsList;
 };
 
@@ -240,6 +300,8 @@ class EditAppointmentDialog : public QDialog
 public:
     EditAppointmentDialog(HospitalSystem& hospital, const Appointment& appt, QWidget* parent = nullptr)
         : QDialog(parent)
+        , m_originalDate(QDate::fromString(QString::fromStdString(appt.getAppointmentDate()), QStringLiteral("yyyy-MM-dd")))
+        , m_originalTime(QTime::fromString(QString::fromStdString(appt.getAppointmentTime()), QStringLiteral("HH:mm")))
     {
         setWindowTitle(QStringLiteral("Edit Appointment #%1").arg(appt.getAppointmentID()));
         setMinimumWidth(460);
@@ -278,10 +340,8 @@ public:
         formLayout->setSpacing(10);
         formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
-        m_dateEdit = new QLineEdit(QString::fromStdString(appt.getAppointmentDate()), this);
-        m_dateEdit->setMaxLength(10);
-        m_timeEdit = new QLineEdit(QString::fromStdString(appt.getAppointmentTime()), this);
-        m_timeEdit->setMaxLength(5);
+        m_dateEdit = createDatePicker(m_originalDate, false, this);
+        m_timeEdit = createTimePicker(m_originalTime, this);
 
         m_symptomsList = new QListWidget(this);
         m_symptomsList->setMinimumHeight(160);
@@ -325,8 +385,8 @@ public:
         rootLayout->addLayout(buttonLayout);
     }
 
-    QString dateText() const { return m_dateEdit->text().trimmed(); }
-    QString timeText() const { return m_timeEdit->text().trimmed(); }
+    QString dateText() const { return m_dateEdit->date().toString(QStringLiteral("yyyy-MM-dd")); }
+    QString timeText() const { return m_timeEdit->time().toString(QStringLiteral("HH:mm")); }
 
     vector<Symptom> selectedSymptoms() const
     {
@@ -345,18 +405,22 @@ public:
 private:
     void validateAndAccept()
     {
-        if (!isValidDate(dateText().toStdString()))
+        const bool dateOrTimeChanged = (m_dateEdit->date() != m_originalDate) ||
+            (QTime(m_timeEdit->time().hour(), m_timeEdit->time().minute()) != QTime(m_originalTime.hour(), m_originalTime.minute()));
+
+        if (dateOrTimeChanged)
         {
-            QMessageBox::warning(this, QStringLiteral("Invalid Date"), QStringLiteral("Please enter a valid date in YYYY-MM-DD format."));
-            m_dateEdit->setFocus();
+            if (!validateDateTimeNotInPast(this, m_dateEdit, m_timeEdit))
+            {
+                return;
+            }
+        }
+        else if (!isValidDate(dateText().toStdString()) || !isValidTime(timeText().toStdString()))
+        {
+            QMessageBox::warning(this, QStringLiteral("Invalid Date/Time"), QStringLiteral("Please select a valid date and time."));
             return;
         }
-        if (!isValidTime(timeText().toStdString()))
-        {
-            QMessageBox::warning(this, QStringLiteral("Invalid Time"), QStringLiteral("Please enter a valid 24-hour time in HH:MM format."));
-            m_timeEdit->setFocus();
-            return;
-        }
+
         if (selectedSymptoms().empty())
         {
             QMessageBox::warning(this, QStringLiteral("Symptoms Required"), QStringLiteral("At least one symptom is required."));
@@ -366,8 +430,10 @@ private:
         accept();
     }
 
-    QLineEdit* m_dateEdit;
-    QLineEdit* m_timeEdit;
+    QDate m_originalDate;
+    QTime m_originalTime;
+    QDateEdit* m_dateEdit;
+    QTimeEdit* m_timeEdit;
     QListWidget* m_symptomsList;
 };
 

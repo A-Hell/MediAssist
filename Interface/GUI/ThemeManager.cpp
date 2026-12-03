@@ -502,7 +502,7 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             background-color: {{SURFACE_BG}};
         }
 
-        QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit, QListWidget {
+        QLineEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit, QComboBox, QTextEdit, QListWidget {
             background-color: {{SURFACE_BG}};
             color: {{TEXT_PRIMARY}};
             border: 1px solid {{BORDER}};
@@ -619,15 +619,96 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             border-color: {{TEAL}};
         }
 
-        QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+        QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus {
             border-color: {{TEAL}};
         }
 
-        QSpinBox, QDoubleSpinBox {
-            padding-right: 28px;
+        QSpinBox, QDoubleSpinBox, QTimeEdit {
+            padding: 7px 30px 7px 10px;
         }
 
-        QSpinBox::up-button, QDoubleSpinBox::up-button {
+        QDateEdit {
+            padding: 7px 32px 7px 10px;
+        }
+
+        QDateEdit::drop-down {
+            subcontrol-origin: padding;
+            subcontrol-position: top right;
+            width: 28px;
+            border-left: 1px solid {{DIVIDER}};
+            background-color: {{SURFACE_ALT_BG}};
+            border-top-right-radius: 7px;
+            border-bottom-right-radius: 7px;
+        }
+
+        QDateEdit::drop-down:hover {
+            background-color: {{TOGGLE_HOVER_BG}};
+        }
+
+        QDateEdit::down-arrow {
+            image: url({{DOWN_ARROW}});
+            width: 14px;
+            height: 14px;
+        }
+
+        QCalendarWidget {
+            background-color: {{SURFACE_BG}};
+            border: 1px solid {{BORDER}};
+            border-radius: 0px;
+        }
+
+        QCalendarWidget QWidget {
+            alternate-background-color: {{SURFACE_ALT_BG}};
+            background-color: {{SURFACE_BG}};
+            color: {{TEXT_PRIMARY}};
+        }
+
+        QCalendarWidget #qt_calendar_navigationbar {
+            background-color: {{SURFACE_ALT_BG}};
+            border-bottom: 1px solid {{DIVIDER}};
+            padding: 4px;
+        }
+
+        QCalendarWidget QTableView {
+            background-color: {{SURFACE_BG}};
+            color: {{TEXT_PRIMARY}};
+            gridline-color: {{DIVIDER}};
+            border: none;
+            border-radius: 0px;
+            selection-background-color: {{TEAL}};
+            selection-color: #FFFFFF;
+            outline: none;
+        }
+
+        QCalendarWidget QTableView::item {
+            padding: 0px;
+            border: none;
+        }
+
+        QCalendarWidget QAbstractItemView:enabled {
+            background-color: {{SURFACE_BG}};
+            color: {{TEXT_PRIMARY}};
+            selection-background-color: {{TEAL}};
+            selection-color: #FFFFFF;
+        }
+
+        QCalendarWidget QAbstractItemView:disabled {
+            color: {{TEXT_MUTED}};
+        }
+
+        QCalendarWidget QToolButton {
+            color: {{TEXT_PRIMARY}};
+            background-color: transparent;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-weight: 600;
+        }
+
+        QCalendarWidget QToolButton:hover {
+            background-color: {{TOGGLE_HOVER_BG}};
+        }
+
+        QSpinBox::up-button, QDoubleSpinBox::up-button, QTimeEdit::up-button {
             subcontrol-origin: border;
             subcontrol-position: top right;
             width: 24px;
@@ -637,7 +718,7 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             border-top-right-radius: 7px;
         }
 
-        QSpinBox::down-button, QDoubleSpinBox::down-button {
+        QSpinBox::down-button, QDoubleSpinBox::down-button, QTimeEdit::down-button {
             subcontrol-origin: border;
             subcontrol-position: bottom right;
             width: 24px;
@@ -646,18 +727,18 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             border-bottom-right-radius: 7px;
         }
 
-        QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
-        QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+        QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover, QTimeEdit::up-button:hover,
+        QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover, QTimeEdit::down-button:hover {
             background-color: {{TOGGLE_HOVER_BG}};
         }
 
-        QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+        QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {
             image: url({{UP_ARROW}});
             width: 12px;
             height: 12px;
         }
 
-        QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+        QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {
             image: url({{DOWN_ARROW}});
             width: 12px;
             height: 12px;
