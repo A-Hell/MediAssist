@@ -46,6 +46,9 @@ public:
         size = 0;
     }
 
+    Queue(const Queue&) = delete;
+    Queue& operator=(const Queue&) = delete;
+
     // Adds a new appointment at the end of the queue.
     void enqueue(int appointmentID, int triageScore)
     {

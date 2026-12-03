@@ -57,6 +57,9 @@ public:
         }
     }
 
+    HashTable(const HashTable&) = delete;
+    HashTable& operator=(const HashTable&) = delete;
+
     // Adds a new patient to the Hash Table.
     bool insert(Patient& patient)
     {

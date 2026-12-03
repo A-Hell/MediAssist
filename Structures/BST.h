@@ -152,6 +152,16 @@ class BST
 			hasDepartmentAppointments(node->right, departmentID);
 	}
 
+	bool hasPatientAppointments(Node* node, int patientID) const
+	{
+		if (!node)
+			return false;
+		if (node->appointment.getPatientID() == patientID)
+			return true;
+		return hasPatientAppointments(node->left, patientID) ||
+			hasPatientAppointments(node->right, patientID);
+	}
+
 	// Post-order memory cleanup for BST
 	Node* postOrderDelete(Node* node)
 	{
@@ -180,6 +190,8 @@ class BST
 public:
 	// Public Interfaces
 	BST() : root(nullptr) {}
+	BST(const BST&) = delete;
+	BST& operator=(const BST&) = delete;
 
 	// Insert an appointment into the BST
 	void insert(const Appointment& appointment)
@@ -268,6 +280,12 @@ public:
 	bool hasDepartmentAppointments(int departmentID) const
 	{
 		return hasDepartmentAppointments(root, departmentID);
+	}
+
+	// Checks whether any appointment references the given patient
+	bool hasPatientAppointments(int patientID) const
+	{
+		return hasPatientAppointments(root, patientID);
 	}
 
 	vector<Appointment> getAllAppointments() const

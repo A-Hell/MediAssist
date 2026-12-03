@@ -313,6 +313,14 @@ bool AppointmentManager::hasAppointmentsForDepartment(int departmentID) const
 	return appointmentTree.hasDepartmentAppointments(departmentID);
 }
 
+bool AppointmentManager::hasAppointmentsForPatient(int patientID) const
+{
+	if (patientID <= 0)
+		return false;
+
+	return appointmentTree.hasPatientAppointments(patientID);
+}
+
 vector<Appointment> AppointmentManager::getAppointmentsByPatientID(int patientID) const
 {
 	if (patientID <= 0)

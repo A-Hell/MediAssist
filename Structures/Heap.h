@@ -89,6 +89,9 @@ public:
 		heap = new Node[capacity];
 	}
 
+	MaxHeap(const MaxHeap&) = delete;
+	MaxHeap& operator=(const MaxHeap&) = delete;
+
 	// Insertion of appointment based on triage score, arrival number breaks ties
 	bool insert(int appointmentID, int triageScore)
 	{

@@ -2195,5 +2195,6 @@ void CLI::Exit() {
 
 void CLI::displayReportsAndStatistics()
 {
+	clearScreen();
 	hospital.displayReportsAndStatistics();
 }

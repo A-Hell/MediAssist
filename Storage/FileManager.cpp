@@ -1497,26 +1497,6 @@ bool FileManager::loadAll(PatientManager& patientManager, DepartmentManager& dep
         currentAppointment = currentAppointment->right;
     }
 
-    // Check doctor availability consistency against active Assigned appointments
-    for (size_t i = 0; i < tempDoctors.doctors.size(); i++)
-    {
-        const Doctor& doctor = tempDoctors.doctors[i];
-        bool hasAssigned = tempAppointments.hasAssignedAppointments(doctor.doctorId);
-
-        if (!hasAssigned && !doctor.availability)
-        {
-            cout << "ERROR: Unavailable doctor has no assigned appointment!" << endl;
-
-            Patient::counter = oldPatientCounter;
-            Department::counter = oldDepartmentCounter;
-            Doctor::counter = oldDoctorCounter;
-            Appointment::counter = oldAppointmentCounter;
-            MaxHeap::arrivalCounter = oldArrivalCounter;
-
-            return false;
-        }
-    }
-
     currentDepartment = tempTriage.head;
 
     while (currentDepartment != NULL)

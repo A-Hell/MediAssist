@@ -1,6 +1,7 @@
 #include "HospitalSystem.h"
 #include "../Storage/FileManager.h"
 #include <fstream>
+#include <iomanip>
 // ---------------- PATIENT OPERATIONS ----------------
 
 int HospitalSystem::registerPatient(string name, int age, string gender, string phone, string address, double height, double weight)
@@ -50,6 +51,13 @@ bool HospitalSystem::updatePatientWeight(int patientID, double weight)
 
 bool HospitalSystem::removePatient(int patientID)
 {
+    if (appointmentManager.hasAppointmentsForPatient(patientID))
+    {
+        cout << RED << "Error: Cannot remove patient ID " << patientID
+            << " because they are referenced by existing appointments." << RESET << endl;
+        return false;
+    }
+
     return patientManager.removePatient(patientID);
 }
 
@@ -277,11 +285,6 @@ bool HospitalSystem::updateDoctorDepartment(int doctorID, int newDepartmentID) {
     }
 
     if (doctor->getDepartmentId() == newDepartmentID) {
-        return false;
-    }
-
-    // Only active Assigned appointments block a transfer; other appointments remain with their original department
-    if (appointmentManager.hasAssignedAppointments(doctorID)) {
         return false;
     }
 
@@ -1110,7 +1113,9 @@ bool HospitalSystem::loadHospitalData()
 
 void HospitalSystem::displayReportsAndStatistics()
 {
-    cout << "\n========== MEDIASSIST REPORTS AND STATISTICS ==========\n";
+    cout << "\n" << BOLD + CYAN << "============================================================" << RESET << "\n";
+    cout << BOLD + CYAN << "           MEDIASSIST REPORTS AND STATISTICS" << RESET << "\n";
+    cout << BOLD + CYAN << "============================================================" << RESET << "\n";
 
     // Get all required records
     vector<Appointment> appointments = appointmentManager.getAllAppointments();
@@ -1119,15 +1124,15 @@ void HospitalSystem::displayReportsAndStatistics()
 
     // ---------------- PATIENT STATISTICS ----------------
 
-    cout << "\n---------- PATIENT STATISTICS ----------\n";
+    cout << "\n" << BOLD + DCYAN << "--- PATIENT STATISTICS -------------------------------------" << RESET << "\n";
 
-    cout << "Total Registered Patients: "
-        << patientManager.getTotalPatients() << endl;
+    cout << "  " << left << setw(30) << "Total Registered Patients:"
+        << BOLD + WHITE_ << patientManager.getTotalPatients() << RESET << endl;
 
 
     // ---------------- APPOINTMENT STATISTICS ----------------
 
-    cout << "\n---------- APPOINTMENT STATISTICS ----------\n";
+    cout << "\n" << BOLD + DCYAN << "--- APPOINTMENT STATISTICS ---------------------------------" << RESET << "\n";
 
     int totalAppointments = appointments.size();
 
@@ -1153,17 +1158,23 @@ void HospitalSystem::displayReportsAndStatistics()
             cancelled++;
     }
 
-    cout << "Total Appointments: " << totalAppointments << endl;
-    cout << "Scheduled: " << scheduled << endl;
-    cout << "Waiting: " << waiting << endl;
-    cout << "Assigned: " << assigned << endl;
-    cout << "Completed: " << completed << endl;
-    cout << "Cancelled: " << cancelled << endl;
+    cout << "  " << left << setw(30) << "Total Appointments:"
+        << BOLD + WHITE_ << totalAppointments << RESET << endl;
+    cout << "  " << left << setw(30) << "Scheduled:"
+        << YELLOW << scheduled << RESET << endl;
+    cout << "  " << left << setw(30) << "Waiting:"
+        << BLUE << waiting << RESET << endl;
+    cout << "  " << left << setw(30) << "Assigned:"
+        << CYAN << assigned << RESET << endl;
+    cout << "  " << left << setw(30) << "Completed:"
+        << GREEN << completed << RESET << endl;
+    cout << "  " << left << setw(30) << "Cancelled:"
+        << RED << cancelled << RESET << endl;
 
 
     // ---------------- WAITING LIST STATISTICS ----------------
 
-    cout << "\n---------- WAITING LIST STATISTICS ----------\n";
+    cout << "\n" << BOLD + DCYAN << "--- WAITING LIST STATISTICS --------------------------------" << RESET << "\n";
 
     int totalRoutine = 0;
     int totalUrgent = 0;
@@ -1182,19 +1193,21 @@ void HospitalSystem::displayReportsAndStatistics()
         totalUrgent += urgentList.size();
     }
 
-    cout << "Routine Patients Waiting: " << totalRoutine << endl;
-    cout << "Urgent Patients Waiting: " << totalUrgent << endl;
-    cout << "Total Patients Waiting: "
-        << totalRoutine + totalUrgent << endl;
+    cout << "  " << left << setw(30) << "Routine Patients Waiting:"
+        << BLUE << totalRoutine << RESET << endl;
+    cout << "  " << left << setw(30) << "Urgent Patients Waiting:"
+        << RED << totalUrgent << RESET << endl;
+    cout << "  " << left << setw(30) << "Total Patients Waiting:"
+        << BOLD + WHITE_ << (totalRoutine + totalUrgent) << RESET << endl;
 
 
     // ---------------- DOCTOR WORKLOAD ----------------
 
-    cout << "\n---------- DOCTOR WORKLOAD ----------\n";
+    cout << "\n" << BOLD + DCYAN << "--- DOCTOR WORKLOAD ----------------------------------------" << RESET << "\n";
 
     if (doctors.empty())
     {
-        cout << "No doctors registered.\n";
+        cout << "  " << YELLOW << "No doctors registered." << RESET << "\n";
     }
 
     for (int i = 0; i < doctors.size(); i++)
@@ -1211,19 +1224,19 @@ void HospitalSystem::displayReportsAndStatistics()
             }
         }
 
-        cout << "Doctor: " << doctors[i].getName()
-            << " | ID: " << doctorID
-            << " | Assigned Appointments: " << workload << endl;
+        cout << "  " << BOLD + CYAN << left << setw(22) << doctors[i].getName() << RESET
+            << GRAY << " (ID: " << setw(3) << doctorID << ")" << RESET
+            << " | Assigned Appointments: " << DYELLOW << BOLD << workload << RESET << endl;
     }
 
 
     // ---------------- DEPARTMENT STATISTICS ----------------
 
-    cout << "\n---------- DEPARTMENT STATISTICS ----------\n";
+    cout << "\n" << BOLD + DCYAN << "--- DEPARTMENT STATISTICS ----------------------------------" << RESET << "\n";
 
     if (departments.empty())
     {
-        cout << "No departments registered.\n";
+        cout << "  " << YELLOW << "No departments registered." << RESET << "\n";
     }
 
     for (int i = 0; i < departments.size(); i++)
@@ -1239,13 +1252,13 @@ void HospitalSystem::displayReportsAndStatistics()
             }
         }
 
-        cout << "\nDepartment: " << departments[i]->getName() << endl;
-        cout << "Department ID: " << departmentID << endl;
-        cout << "Registered Doctors: "
-            << departments[i]->getDoctorIds().size() << endl;
-        cout << "Total Appointments: "
-            << departmentAppointments << endl;
+        cout << "\n  " << BOLD + MAGENTA << departments[i]->getName() << RESET
+            << GRAY << " (ID: " << departmentID << ")" << RESET << endl;
+        cout << "    " << left << setw(28) << "Registered Doctors:"
+            << WHITE_ << departments[i]->getDoctorIds().size() << RESET << endl;
+        cout << "    " << left << setw(28) << "Total Appointments:"
+            << DYELLOW << departmentAppointments << RESET << endl;
     }
 
-    cout << "\n====================================================\n";
+    cout << "\n" << BOLD + CYAN << "============================================================" << RESET << "\n";
 }
