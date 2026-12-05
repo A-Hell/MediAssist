@@ -274,11 +274,13 @@ void TriagePage::setupUi()
 
     m_checkInButton = new QPushButton(QStringLiteral("Check In Appointment"), toolbarCard);
     m_checkInButton->setProperty("variant", QStringLiteral("secondary"));
+    m_checkInButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_checkInButton->setCursor(Qt::PointingHandCursor);
     connect(m_checkInButton, &QPushButton::clicked, this, &TriagePage::onCheckInAppointment);
     topRowLayout->addWidget(m_checkInButton);
 
     m_assignButton = new QPushButton(QStringLiteral("Assign Next Patient"), toolbarCard);
+    m_assignButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_assignButton->setCursor(Qt::PointingHandCursor);
     m_assignButton->setEnabled(false);
     connect(m_assignButton, &QPushButton::clicked, this, &TriagePage::onAssignNextPatient);
@@ -288,6 +290,7 @@ void TriagePage::setupUi()
 
     m_summaryLabel = new QLabel(toolbarCard);
     m_summaryLabel->setObjectName(QStringLiteral("cardDescription"));
+    m_summaryLabel->setWordWrap(true);
     toolbarOuterLayout->addWidget(m_summaryLabel);
 
     rootLayout->addWidget(toolbarCard);
@@ -301,13 +304,16 @@ void TriagePage::setupUi()
 
     m_nextUpTitle = new QLabel(QStringLiteral("Next Eligible Patient:"), nextUpCard);
     m_nextUpTitle->setObjectName(QStringLiteral("cardTitle"));
+    m_nextUpTitle->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
     nextUpLayout->addWidget(m_nextUpTitle);
 
     m_nextUpBadge = new QLabel(nextUpCard);
+    m_nextUpBadge->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     nextUpLayout->addWidget(m_nextUpBadge);
 
     m_nextUpDetails = new QLabel(nextUpCard);
     m_nextUpDetails->setObjectName(QStringLiteral("cardDescription"));
+    m_nextUpDetails->setWordWrap(true);
     nextUpLayout->addWidget(m_nextUpDetails, 1);
 
     rootLayout->addWidget(nextUpCard);
@@ -463,6 +469,7 @@ void TriagePage::populateDepartments()
             m_deptBarContainer
         );
         button->setObjectName(QStringLiteral("deptTabButton"));
+        button->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
         button->setCheckable(true);
         button->setCursor(Qt::PointingHandCursor);
         button->setChecked(deptId == m_selectedDepartmentId);

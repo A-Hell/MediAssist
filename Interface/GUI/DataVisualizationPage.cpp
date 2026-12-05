@@ -1,4 +1,5 @@
 #include "DataVisualizationPage.h"
+#include "FlowLayout.h"
 
 #include <algorithm>
 #include <cmath>
@@ -920,8 +921,9 @@ void DataVisualizationPage::setupUi()
     toolbarOuter->setSpacing(10);
 
     QHBoxLayout* topRow = new QHBoxLayout();
-    topRow->setSpacing(8);
+    topRow->setSpacing(10);
 
+    FlowWidget* tabsFlow = new FlowWidget(toolbarCard, 8, 8);
     m_modelGroup = new QButtonGroup(this);
     m_modelGroup->setExclusive(true);
 
@@ -935,84 +937,101 @@ void DataVisualizationPage::setupUi()
 
     for (int i = 0; i < labels.size(); ++i)
     {
-        QPushButton* tab = new QPushButton(labels[i], toolbarCard);
-        tab->setObjectName(QStringLiteral("deptTabButton"));
+        QPushButton* tab = new QPushButton(labels[i], tabsFlow);
+        tab->setObjectName(QStringLiteral("dsaTabButton"));
+        tab->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
         tab->setCheckable(true);
         tab->setChecked(i == 0);
         tab->setCursor(Qt::PointingHandCursor);
         m_modelGroup->addButton(tab, i);
-        topRow->addWidget(tab);
+        tabsFlow->flowLayout()->addWidget(tab);
     }
     connect(m_modelGroup, &QButtonGroup::idClicked, this, &DataVisualizationPage::onModelTabChanged);
-
-    topRow->addStretch(1);
+    topRow->addWidget(tabsFlow, 1);
 
     QPushButton* refreshBtn = new QPushButton(QStringLiteral("Refresh"), toolbarCard);
+    refreshBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     refreshBtn->setCursor(Qt::PointingHandCursor);
     connect(refreshBtn, &QPushButton::clicked, this, &DataVisualizationPage::refresh);
-    topRow->addWidget(refreshBtn);
+    topRow->addWidget(refreshBtn, 0, Qt::AlignTop);
 
     toolbarOuter->addLayout(topRow);
 
     // Second row: summary + contextual model controls (Zoom/Fit for BST, Dept/Trace for Heap/Queue/Graph)
     QHBoxLayout* secondRow = new QHBoxLayout();
-    secondRow->setSpacing(8);
+    secondRow->setSpacing(10);
 
     m_summaryLabel = new QLabel(toolbarCard);
     m_summaryLabel->setObjectName(QStringLiteral("cardDescription"));
     m_summaryLabel->setWordWrap(true);
-    secondRow->addWidget(m_summaryLabel, 1);
+    m_summaryLabel->setMinimumWidth(200);
+    secondRow->addWidget(m_summaryLabel, 1, Qt::AlignVCenter);
 
-    m_departmentCombo = new QComboBox(toolbarCard);
-    m_departmentCombo->setMinimumWidth(175);
+    FlowWidget* controlsFlow = new FlowWidget(toolbarCard, 8, 8);
+    QSizePolicy controlsPolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    controlsPolicy.setHeightForWidth(true);
+    controlsFlow->setSizePolicy(controlsPolicy);
+
+    m_departmentCombo = new QComboBox(controlsFlow);
+    m_departmentCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_departmentCombo->setMinimumWidth(195);
+    m_departmentCombo->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     connect(m_departmentCombo, &QComboBox::currentIndexChanged, this, &DataVisualizationPage::onDepartmentChanged);
-    secondRow->addWidget(m_departmentCombo);
+    controlsFlow->flowLayout()->addWidget(m_departmentCombo);
 
-    m_bfsButton = new QPushButton(QStringLiteral("Trace BFS"), toolbarCard);
+    m_bfsButton = new QPushButton(QStringLiteral("Trace BFS"), controlsFlow);
     m_bfsButton->setObjectName(QStringLiteral("deptTabButton"));
+    m_bfsButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_bfsButton->setCheckable(true);
     m_bfsButton->setCursor(Qt::PointingHandCursor);
     connect(m_bfsButton, &QPushButton::clicked, this, [this]() { onTraversalModeChanged(MediAssistUi::TraceBfs); });
-    secondRow->addWidget(m_bfsButton);
+    controlsFlow->flowLayout()->addWidget(m_bfsButton);
 
-    m_dfsButton = new QPushButton(QStringLiteral("Trace DFS"), toolbarCard);
+    m_dfsButton = new QPushButton(QStringLiteral("Trace DFS"), controlsFlow);
     m_dfsButton->setObjectName(QStringLiteral("deptTabButton"));
+    m_dfsButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_dfsButton->setCheckable(true);
     m_dfsButton->setCursor(Qt::PointingHandCursor);
     connect(m_dfsButton, &QPushButton::clicked, this, [this]() { onTraversalModeChanged(MediAssistUi::TraceDfs); });
-    secondRow->addWidget(m_dfsButton);
+    controlsFlow->flowLayout()->addWidget(m_dfsButton);
 
-    m_clearTraceButton = new QPushButton(QStringLiteral("Clear"), toolbarCard);
+    m_clearTraceButton = new QPushButton(QStringLiteral("Clear"), controlsFlow);
     m_clearTraceButton->setProperty("variant", QStringLiteral("secondary"));
+    m_clearTraceButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_clearTraceButton->setCursor(Qt::PointingHandCursor);
     connect(m_clearTraceButton, &QPushButton::clicked, this, [this]() { onTraversalModeChanged(MediAssistUi::TraceNone); });
-    secondRow->addWidget(m_clearTraceButton);
+    controlsFlow->flowLayout()->addWidget(m_clearTraceButton);
 
-    m_fitButton = new QPushButton(QStringLiteral("Fit"), toolbarCard);
+    m_fitButton = new QPushButton(QStringLiteral("Fit"), controlsFlow);
     m_fitButton->setObjectName(QStringLiteral("deptTabButton"));
+    m_fitButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_fitButton->setCheckable(true);
     m_fitButton->setCursor(Qt::PointingHandCursor);
     connect(m_fitButton, &QPushButton::toggled, this, &DataVisualizationPage::onFitToggled);
-    secondRow->addWidget(m_fitButton);
+    controlsFlow->flowLayout()->addWidget(m_fitButton);
 
-    m_zoomOutButton = new QPushButton(QStringLiteral("Zoom -"), toolbarCard);
+    m_zoomOutButton = new QPushButton(QStringLiteral("Zoom -"), controlsFlow);
     m_zoomOutButton->setProperty("variant", QStringLiteral("secondary"));
+    m_zoomOutButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_zoomOutButton->setCursor(Qt::PointingHandCursor);
     connect(m_zoomOutButton, &QPushButton::clicked, this, &DataVisualizationPage::onZoomOut);
-    secondRow->addWidget(m_zoomOutButton);
+    controlsFlow->flowLayout()->addWidget(m_zoomOutButton);
 
-    m_zoomResetButton = new QPushButton(QStringLiteral("100%"), toolbarCard);
+    m_zoomResetButton = new QPushButton(QStringLiteral("100%"), controlsFlow);
     m_zoomResetButton->setProperty("variant", QStringLiteral("secondary"));
+    m_zoomResetButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_zoomResetButton->setCursor(Qt::PointingHandCursor);
     connect(m_zoomResetButton, &QPushButton::clicked, this, &DataVisualizationPage::onZoomReset);
-    secondRow->addWidget(m_zoomResetButton);
+    controlsFlow->flowLayout()->addWidget(m_zoomResetButton);
 
-    m_zoomInButton = new QPushButton(QStringLiteral("Zoom +"), toolbarCard);
+    m_zoomInButton = new QPushButton(QStringLiteral("Zoom +"), controlsFlow);
     m_zoomInButton->setProperty("variant", QStringLiteral("secondary"));
+    m_zoomInButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_zoomInButton->setCursor(Qt::PointingHandCursor);
     connect(m_zoomInButton, &QPushButton::clicked, this, &DataVisualizationPage::onZoomIn);
-    secondRow->addWidget(m_zoomInButton);
+    controlsFlow->flowLayout()->addWidget(m_zoomInButton);
 
+    secondRow->addWidget(controlsFlow, 0, Qt::AlignVCenter);
     toolbarOuter->addLayout(secondRow);
     rootLayout->addWidget(toolbarCard);
 
@@ -1113,6 +1132,12 @@ void DataVisualizationPage::updateControlsVisibility()
     m_zoomOutButton->setVisible(isBst);
     m_zoomResetButton->setVisible(isBst);
     m_zoomInButton->setVisible(isBst);
+
+    if (QWidget* controlsFlow = m_departmentCombo->parentWidget())
+    {
+        controlsFlow->setVisible(isBst || needsDept);
+        controlsFlow->updateGeometry();
+    }
 }
 
 void DataVisualizationPage::centerBstRoot()

@@ -37,6 +37,7 @@ QFrame* createKpiCard(const QString& title, QLabel*& valueOut, QWidget* parent)
 
     QLabel* titleLabel = new QLabel(title, card);
     titleLabel->setObjectName(QStringLiteral("cardDescription"));
+    titleLabel->setWordWrap(true);
 
     valueOut = new QLabel(QStringLiteral("0"), card);
     valueOut->setObjectName(QStringLiteral("cardTitle"));
@@ -126,11 +127,13 @@ void ReportsPage::setupUi()
 
     m_refreshButton = new QPushButton(QStringLiteral("Refresh"), breakdownCard);
     m_refreshButton->setProperty("variant", QStringLiteral("secondary"));
+    m_refreshButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_refreshButton->setCursor(Qt::PointingHandCursor);
     connect(m_refreshButton, &QPushButton::clicked, this, &ReportsPage::refresh);
     breakdownHeader->addWidget(m_refreshButton);
 
     m_exportButton = new QPushButton(QStringLiteral("Export Report"), breakdownCard);
+    m_exportButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_exportButton->setCursor(Qt::PointingHandCursor);
     connect(m_exportButton, &QPushButton::clicked, this, &ReportsPage::onExportReport);
     breakdownHeader->addWidget(m_exportButton);
@@ -163,12 +166,14 @@ void ReportsPage::setupUi()
 
     QPushButton* deptTab = new QPushButton(QStringLiteral("Department Statistics"), detailCard);
     deptTab->setObjectName(QStringLiteral("deptTabButton"));
+    deptTab->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     deptTab->setCheckable(true);
     deptTab->setChecked(true);
     deptTab->setCursor(Qt::PointingHandCursor);
 
     QPushButton* docTab = new QPushButton(QStringLiteral("Doctor Workload"), detailCard);
     docTab->setObjectName(QStringLiteral("deptTabButton"));
+    docTab->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     docTab->setCheckable(true);
     docTab->setCursor(Qt::PointingHandCursor);
 

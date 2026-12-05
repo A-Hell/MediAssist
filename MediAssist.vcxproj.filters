@@ -161,6 +161,9 @@
     <QtMoc Include="Interface\GUI\DoctorsPage.h">
       <Filter>Header Files\Interface</Filter>
     </QtMoc>
+    <ClInclude Include="Interface\GUI\FlowLayout.h">
+      <Filter>Header Files\Interface</Filter>
+    </ClInclude>
     <QtMoc Include="Interface\GUI\MainWindow.h">
       <Filter>Header Files\Interface</Filter>
     </QtMoc>

@@ -17,6 +17,7 @@
 #include <QVBoxLayout>
 
 #include "../../Managers/HospitalSystem.h"
+#include "FlowLayout.h"
 #include "SmoothScroll.h"
 
 namespace
@@ -32,6 +33,7 @@ QFrame* createMetricCard(const QString& title, QLabel*& valueOut, QLabel*& subOu
 
     QLabel* titleLabel = new QLabel(title, card);
     titleLabel->setObjectName(QStringLiteral("cardDescription"));
+    titleLabel->setWordWrap(true);
 
     valueOut = new QLabel(QStringLiteral("0"), card);
     valueOut->setObjectName(QStringLiteral("cardTitle"));
@@ -42,6 +44,7 @@ QFrame* createMetricCard(const QString& title, QLabel*& valueOut, QLabel*& subOu
 
     subOut = new QLabel(card);
     subOut->setObjectName(QStringLiteral("cardNote"));
+    subOut->setWordWrap(true);
 
     layout->addWidget(titleLabel);
     layout->addWidget(valueOut);
@@ -88,49 +91,57 @@ void OverviewPage::setupUi()
     actionsCard->setObjectName(QStringLiteral("sectionCard"));
     QHBoxLayout* actionsLayout = new QHBoxLayout(actionsCard);
     actionsLayout->setContentsMargins(20, 14, 20, 14);
-    actionsLayout->setSpacing(10);
+    actionsLayout->setSpacing(12);
 
     QLabel* actionsLabel = new QLabel(QStringLiteral("Quick Actions:"), actionsCard);
     actionsLabel->setObjectName(QStringLiteral("cardTitle"));
-    actionsLayout->addWidget(actionsLabel);
-    actionsLayout->addSpacing(4);
+    actionsLabel->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    actionsLayout->addWidget(actionsLabel, 0, Qt::AlignTop);
 
-    QPushButton* bookBtn = new QPushButton(QStringLiteral("Book Appointment"), actionsCard);
+    FlowWidget* actionsFlow = new FlowWidget(actionsCard, 10, 8);
+
+    QPushButton* bookBtn = new QPushButton(QStringLiteral("Book Appointment"), actionsFlow);
+    bookBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     bookBtn->setCursor(Qt::PointingHandCursor);
     connect(bookBtn, &QPushButton::clicked, this, &OverviewPage::bookAppointmentRequested);
-    actionsLayout->addWidget(bookBtn);
+    actionsFlow->flowLayout()->addWidget(bookBtn);
 
-    QPushButton* regPatientBtn = new QPushButton(QStringLiteral("Register Patient"), actionsCard);
+    QPushButton* regPatientBtn = new QPushButton(QStringLiteral("Register Patient"), actionsFlow);
     regPatientBtn->setProperty("variant", QStringLiteral("secondary"));
+    regPatientBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     regPatientBtn->setCursor(Qt::PointingHandCursor);
     connect(regPatientBtn, &QPushButton::clicked, this, &OverviewPage::registerPatientRequested);
-    actionsLayout->addWidget(regPatientBtn);
+    actionsFlow->flowLayout()->addWidget(regPatientBtn);
 
-    QPushButton* checkInBtn = new QPushButton(QStringLiteral("Check In Patient"), actionsCard);
+    QPushButton* checkInBtn = new QPushButton(QStringLiteral("Check In Patient"), actionsFlow);
     checkInBtn->setProperty("variant", QStringLiteral("secondary"));
+    checkInBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     checkInBtn->setCursor(Qt::PointingHandCursor);
     connect(checkInBtn, &QPushButton::clicked, this, &OverviewPage::checkInPatientRequested);
-    actionsLayout->addWidget(checkInBtn);
+    actionsFlow->flowLayout()->addWidget(checkInBtn);
 
-    QPushButton* regDoctorBtn = new QPushButton(QStringLiteral("Register Doctor"), actionsCard);
+    QPushButton* regDoctorBtn = new QPushButton(QStringLiteral("Register Doctor"), actionsFlow);
     regDoctorBtn->setProperty("variant", QStringLiteral("secondary"));
+    regDoctorBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     regDoctorBtn->setCursor(Qt::PointingHandCursor);
     connect(regDoctorBtn, &QPushButton::clicked, this, &OverviewPage::registerDoctorRequested);
-    actionsLayout->addWidget(regDoctorBtn);
+    actionsFlow->flowLayout()->addWidget(regDoctorBtn);
 
-    QPushButton* triageBtn = new QPushButton(QStringLiteral("Triage && Waiting"), actionsCard);
+    QPushButton* triageBtn = new QPushButton(QStringLiteral("Triage && Waiting"), actionsFlow);
     triageBtn->setProperty("variant", QStringLiteral("secondary"));
+    triageBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     triageBtn->setCursor(Qt::PointingHandCursor);
     connect(triageBtn, &QPushButton::clicked, this, [this]() { emit navigateRequested(2); });
-    actionsLayout->addWidget(triageBtn);
+    actionsFlow->flowLayout()->addWidget(triageBtn);
 
-    QPushButton* reportsBtn = new QPushButton(QStringLiteral("View Reports"), actionsCard);
+    QPushButton* reportsBtn = new QPushButton(QStringLiteral("View Reports"), actionsFlow);
     reportsBtn->setProperty("variant", QStringLiteral("secondary"));
+    reportsBtn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     reportsBtn->setCursor(Qt::PointingHandCursor);
     connect(reportsBtn, &QPushButton::clicked, this, [this]() { emit navigateRequested(6); });
-    actionsLayout->addWidget(reportsBtn);
+    actionsFlow->flowLayout()->addWidget(reportsBtn);
 
-    actionsLayout->addStretch(1);
+    actionsLayout->addWidget(actionsFlow, 1);
     rootLayout->addWidget(actionsCard);
 
     // Bottom 2-card live operational view
@@ -147,8 +158,8 @@ void OverviewPage::setupUi()
     QHBoxLayout* triageHeader = new QHBoxLayout();
     QLabel* triageTitle = new QLabel(QStringLiteral("Triage Spotlight (Next Eligible per Department)"), triageCard);
     triageTitle->setObjectName(QStringLiteral("cardTitle"));
-    triageHeader->addWidget(triageTitle);
-    triageHeader->addStretch(1);
+    triageTitle->setWordWrap(true);
+    triageHeader->addWidget(triageTitle, 1);
     triageLayout->addLayout(triageHeader);
 
     m_triageTable = new QTableWidget(0, 6, triageCard);

@@ -1,4 +1,5 @@
 #include "DoctorsPage.h"
+#include "FlowLayout.h"
 #include "SearchableComboBox.h"
 
 #include <algorithm>
@@ -54,6 +55,7 @@ public:
         QFormLayout* formLayout = new QFormLayout();
         formLayout->setSpacing(10);
         formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        formLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
         m_nameEdit = new QLineEdit(this);
         m_nameEdit->setPlaceholderText(QStringLiteral("e.g. Dr. Ayesha Khan"));
@@ -421,62 +423,77 @@ void DoctorsPage::setupUi()
 
     QFrame* toolbarCard = new QFrame(this);
     toolbarCard->setObjectName(QStringLiteral("sectionCard"));
-    QHBoxLayout* toolbarLayout = new QHBoxLayout(toolbarCard);
-    toolbarLayout->setContentsMargins(20, 14, 20, 14);
-    toolbarLayout->setSpacing(10);
+    QVBoxLayout* toolbarOuter = new QVBoxLayout(toolbarCard);
+    toolbarOuter->setContentsMargins(20, 14, 20, 14);
+    toolbarOuter->setSpacing(10);
+
+    QHBoxLayout* filterRow = new QHBoxLayout();
+    filterRow->setSpacing(10);
 
     m_searchInput = new QLineEdit(toolbarCard);
     m_searchInput->setPlaceholderText(QStringLiteral("Search by Doctor ID, name, or specialization..."));
-    m_searchInput->setMinimumWidth(210);
+    m_searchInput->setMinimumWidth(295);
+    m_searchInput->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_searchInput, &QLineEdit::textChanged, this, &DoctorsPage::onFilterChanged);
-    toolbarLayout->addWidget(m_searchInput, 1);
+    filterRow->addWidget(m_searchInput, 1);
 
-    m_departmentFilter = new QComboBox(toolbarCard);
-    m_departmentFilter->setMinimumWidth(155);
+    m_countLabel = new QLabel(toolbarCard);
+    m_countLabel->setObjectName(QStringLiteral("cardDescription"));
+    m_countLabel->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+    filterRow->addWidget(m_countLabel);
+
+    toolbarOuter->addLayout(filterRow);
+
+    FlowWidget* actionsFlow = new FlowWidget(toolbarCard, 10, 8);
+
+    m_departmentFilter = new QComboBox(actionsFlow);
+    m_departmentFilter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_departmentFilter->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     connect(m_departmentFilter, &QComboBox::currentIndexChanged, this, &DoctorsPage::onFilterChanged);
-    toolbarLayout->addWidget(m_departmentFilter);
+    actionsFlow->flowLayout()->addWidget(m_departmentFilter);
 
-    m_availabilityFilter = new QComboBox(toolbarCard);
+    m_availabilityFilter = new QComboBox(actionsFlow);
     m_availabilityFilter->addItems({
         QStringLiteral("All Availability"),
         QStringLiteral("Available"),
         QStringLiteral("Unavailable")
     });
-    m_availabilityFilter->setMinimumWidth(140);
+    m_availabilityFilter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_availabilityFilter->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     connect(m_availabilityFilter, &QComboBox::currentIndexChanged, this, &DoctorsPage::onFilterChanged);
-    toolbarLayout->addWidget(m_availabilityFilter);
+    actionsFlow->flowLayout()->addWidget(m_availabilityFilter);
 
-    m_countLabel = new QLabel(toolbarCard);
-    m_countLabel->setObjectName(QStringLiteral("cardDescription"));
-    toolbarLayout->addWidget(m_countLabel);
-
-    toolbarLayout->addSpacing(6);
-
-    m_registerButton = new QPushButton(QStringLiteral("Register Doctor"), toolbarCard);
+    m_registerButton = new QPushButton(QStringLiteral("Register Doctor"), actionsFlow);
+    m_registerButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_registerButton->setCursor(Qt::PointingHandCursor);
     connect(m_registerButton, &QPushButton::clicked, this, &DoctorsPage::onRegisterDoctor);
-    toolbarLayout->addWidget(m_registerButton);
+    actionsFlow->flowLayout()->addWidget(m_registerButton);
 
-    m_editButton = new QPushButton(QStringLiteral("Edit"), toolbarCard);
+    m_editButton = new QPushButton(QStringLiteral("Edit"), actionsFlow);
     m_editButton->setProperty("variant", QStringLiteral("secondary"));
+    m_editButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_editButton->setCursor(Qt::PointingHandCursor);
     m_editButton->setEnabled(false);
     connect(m_editButton, &QPushButton::clicked, this, &DoctorsPage::onEditDoctor);
-    toolbarLayout->addWidget(m_editButton);
+    actionsFlow->flowLayout()->addWidget(m_editButton);
 
-    m_consultationsButton = new QPushButton(QStringLiteral("Consultations"), toolbarCard);
+    m_consultationsButton = new QPushButton(QStringLiteral("Consultations"), actionsFlow);
     m_consultationsButton->setProperty("variant", QStringLiteral("secondary"));
+    m_consultationsButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_consultationsButton->setCursor(Qt::PointingHandCursor);
     m_consultationsButton->setEnabled(false);
     connect(m_consultationsButton, &QPushButton::clicked, this, &DoctorsPage::onManageConsultations);
-    toolbarLayout->addWidget(m_consultationsButton);
+    actionsFlow->flowLayout()->addWidget(m_consultationsButton);
 
-    m_removeButton = new QPushButton(QStringLiteral("Remove"), toolbarCard);
+    m_removeButton = new QPushButton(QStringLiteral("Remove"), actionsFlow);
     m_removeButton->setProperty("variant", QStringLiteral("destructive"));
+    m_removeButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_removeButton->setCursor(Qt::PointingHandCursor);
     m_removeButton->setEnabled(false);
     connect(m_removeButton, &QPushButton::clicked, this, &DoctorsPage::onRemoveDoctor);
-    toolbarLayout->addWidget(m_removeButton);
+    actionsFlow->flowLayout()->addWidget(m_removeButton);
+
+    toolbarOuter->addWidget(actionsFlow);
 
     rootLayout->addWidget(toolbarCard);
 

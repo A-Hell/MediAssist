@@ -605,7 +605,7 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             border: none;
         }
 
-        #deptTabButton {
+        #deptTabButton, #dsaTabButton {
             background-color: {{SURFACE_ALT_BG}};
             color: {{TEXT_PRIMARY}};
             border: 1px solid {{BORDER}};
@@ -615,12 +615,16 @@ QString ThemeManager::buildStyleSheet(Theme theme) const
             font-weight: 600;
         }
 
-        #deptTabButton:hover {
+        #dsaTabButton {
+            text-align: left;
+        }
+
+        #deptTabButton:hover, #dsaTabButton:hover {
             background-color: {{TOGGLE_HOVER_BG}};
             border-color: {{TEAL}};
         }
 
-        #deptTabButton:checked {
+        #deptTabButton:checked, #dsaTabButton:checked {
             background-color: {{TEAL}};
             color: #FFFFFF;
             border-color: {{TEAL}};

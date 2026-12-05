@@ -189,6 +189,7 @@
     <QtMoc Include="Interface\GUI\DataVisualizationPage.h" />
     <QtMoc Include="Interface\GUI\DepartmentsPage.h" />
     <QtMoc Include="Interface\GUI\DoctorsPage.h" />
+    <ClInclude Include="Interface\GUI\FlowLayout.h" />
     <QtMoc Include="Interface\GUI\MainWindow.h" />
     <QtMoc Include="Interface\GUI\OverviewPage.h" />
     <QtMoc Include="Interface\GUI\PatientsPage.h" />

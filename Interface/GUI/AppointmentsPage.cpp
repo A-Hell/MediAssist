@@ -1,5 +1,6 @@
 #include "AppointmentsPage.h"
 #include "AppointmentsCalendarWidget.h"
+#include "FlowLayout.h"
 #include "SearchableComboBox.h"
 
 #include <algorithm>
@@ -144,6 +145,7 @@ public:
         QFormLayout* formLayout = new QFormLayout();
         formLayout->setSpacing(10);
         formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        formLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
         m_patientCombo = new QComboBox(this);
         vector<Patient> patients = m_hospital.getAllPatients();
@@ -360,6 +362,7 @@ public:
         QFormLayout* formLayout = new QFormLayout();
         formLayout->setSpacing(10);
         formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        formLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
         m_dateEdit = createDatePicker(m_originalDate, false, this);
         m_timeEdit = createTimePicker(m_originalTime, this);
@@ -618,6 +621,7 @@ void AppointmentsPage::setupUi()
 
     QPushButton* listTab = new QPushButton(QStringLiteral("List"), toolbarCard);
     listTab->setObjectName(QStringLiteral("deptTabButton"));
+    listTab->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     listTab->setCheckable(true);
     listTab->setChecked(true);
     listTab->setCursor(Qt::PointingHandCursor);
@@ -626,6 +630,7 @@ void AppointmentsPage::setupUi()
 
     QPushButton* calTab = new QPushButton(QStringLiteral("Calendar"), toolbarCard);
     calTab->setObjectName(QStringLiteral("deptTabButton"));
+    calTab->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     calTab->setCheckable(true);
     calTab->setCursor(Qt::PointingHandCursor);
     m_viewModeGroup->addButton(calTab, 1);
@@ -636,19 +641,21 @@ void AppointmentsPage::setupUi()
     topRow->addStretch(1);
 
     m_bookButton = new QPushButton(QStringLiteral("Book Appointment"), toolbarCard);
+    m_bookButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_bookButton->setCursor(Qt::PointingHandCursor);
     connect(m_bookButton, &QPushButton::clicked, this, &AppointmentsPage::onBookAppointment);
     topRow->addWidget(m_bookButton);
 
     toolbarOuter->addLayout(topRow);
 
-    // Row 2: List search, filter, count, and row actions
+    // Row 2: List search, filter, and count
     QHBoxLayout* toolbarLayout = new QHBoxLayout();
     toolbarLayout->setSpacing(10);
 
     m_searchInput = new QLineEdit(toolbarCard);
     m_searchInput->setPlaceholderText(QStringLiteral("Search by Appt ID, patient, or department..."));
-    m_searchInput->setMinimumWidth(220);
+    m_searchInput->setMinimumWidth(240);
+    m_searchInput->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_searchInput, &QLineEdit::textChanged, this, &AppointmentsPage::onFilterChanged);
     toolbarLayout->addWidget(m_searchInput, 1);
 
@@ -661,45 +668,55 @@ void AppointmentsPage::setupUi()
         QStringLiteral("Completed"),
         QStringLiteral("Cancelled")
     });
+    m_statusFilter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_statusFilter->setMinimumWidth(140);
+    m_statusFilter->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     connect(m_statusFilter, &QComboBox::currentIndexChanged, this, &AppointmentsPage::onFilterChanged);
     toolbarLayout->addWidget(m_statusFilter);
 
     m_countLabel = new QLabel(toolbarCard);
     m_countLabel->setObjectName(QStringLiteral("cardDescription"));
+    m_countLabel->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
     toolbarLayout->addWidget(m_countLabel);
 
-    toolbarLayout->addSpacing(6);
+    toolbarOuter->addLayout(toolbarLayout);
 
-    m_editButton = new QPushButton(QStringLiteral("Edit"), toolbarCard);
+    // Row 3: Row actions (wraps cleanly at narrow widths; hidden in Calendar view)
+    FlowWidget* actionsFlow = new FlowWidget(toolbarCard, 10, 8);
+
+    m_editButton = new QPushButton(QStringLiteral("Edit"), actionsFlow);
     m_editButton->setProperty("variant", QStringLiteral("secondary"));
+    m_editButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_editButton->setCursor(Qt::PointingHandCursor);
     m_editButton->setEnabled(false);
     connect(m_editButton, &QPushButton::clicked, this, &AppointmentsPage::onEditAppointment);
-    toolbarLayout->addWidget(m_editButton);
+    actionsFlow->flowLayout()->addWidget(m_editButton);
 
-    m_checkInButton = new QPushButton(QStringLiteral("Check In"), toolbarCard);
+    m_checkInButton = new QPushButton(QStringLiteral("Check In"), actionsFlow);
     m_checkInButton->setProperty("variant", QStringLiteral("secondary"));
+    m_checkInButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_checkInButton->setCursor(Qt::PointingHandCursor);
     m_checkInButton->setEnabled(false);
     connect(m_checkInButton, &QPushButton::clicked, this, &AppointmentsPage::onCheckInAppointment);
-    toolbarLayout->addWidget(m_checkInButton);
+    actionsFlow->flowLayout()->addWidget(m_checkInButton);
 
-    m_detailsButton = new QPushButton(QStringLiteral("Details"), toolbarCard);
+    m_detailsButton = new QPushButton(QStringLiteral("Details"), actionsFlow);
     m_detailsButton->setProperty("variant", QStringLiteral("secondary"));
+    m_detailsButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_detailsButton->setCursor(Qt::PointingHandCursor);
     m_detailsButton->setEnabled(false);
     connect(m_detailsButton, &QPushButton::clicked, this, &AppointmentsPage::onViewDetails);
-    toolbarLayout->addWidget(m_detailsButton);
+    actionsFlow->flowLayout()->addWidget(m_detailsButton);
 
-    m_cancelButton = new QPushButton(QStringLiteral("Cancel"), toolbarCard);
+    m_cancelButton = new QPushButton(QStringLiteral("Cancel"), actionsFlow);
     m_cancelButton->setProperty("variant", QStringLiteral("destructive"));
+    m_cancelButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_cancelButton->setCursor(Qt::PointingHandCursor);
     m_cancelButton->setEnabled(false);
     connect(m_cancelButton, &QPushButton::clicked, this, &AppointmentsPage::onCancelAppointment);
-    toolbarLayout->addWidget(m_cancelButton);
+    actionsFlow->flowLayout()->addWidget(m_cancelButton);
 
-    toolbarOuter->addLayout(toolbarLayout);
+    toolbarOuter->addWidget(actionsFlow);
     rootLayout->addWidget(toolbarCard);
 
     QFrame* tableCard = new QFrame(this);
@@ -892,6 +909,10 @@ void AppointmentsPage::onViewModeChanged(int mode)
     m_checkInButton->setVisible(isList);
     m_detailsButton->setVisible(isList);
     m_cancelButton->setVisible(isList);
+    if (QWidget* actionsContainer = m_editButton->parentWidget())
+    {
+        actionsContainer->setVisible(isList);
+    }
 
     if (!isList && m_calendarWidget)
     {

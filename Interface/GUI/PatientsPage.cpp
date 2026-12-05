@@ -1,4 +1,5 @@
 #include "PatientsPage.h"
+#include "FlowLayout.h"
 
 #include <algorithm>
 
@@ -55,6 +56,7 @@ public:
         QFormLayout* formLayout = new QFormLayout();
         formLayout->setSpacing(10);
         formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        formLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
         m_nameEdit = new QLineEdit(this);
         m_nameEdit->setPlaceholderText(QStringLiteral("Full name"));
@@ -493,47 +495,60 @@ void PatientsPage::setupUi()
 
     QFrame* toolbarCard = new QFrame(this);
     toolbarCard->setObjectName(QStringLiteral("sectionCard"));
-    QHBoxLayout* toolbarLayout = new QHBoxLayout(toolbarCard);
-    toolbarLayout->setContentsMargins(20, 14, 20, 14);
-    toolbarLayout->setSpacing(10);
+    QVBoxLayout* toolbarOuter = new QVBoxLayout(toolbarCard);
+    toolbarOuter->setContentsMargins(20, 14, 20, 14);
+    toolbarOuter->setSpacing(10);
+
+    QHBoxLayout* searchRow = new QHBoxLayout();
+    searchRow->setSpacing(10);
 
     m_searchInput = new QLineEdit(toolbarCard);
     m_searchInput->setPlaceholderText(QStringLiteral("Search by Patient ID, name, or phone..."));
     m_searchInput->setMinimumWidth(260);
+    m_searchInput->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_searchInput, &QLineEdit::textChanged, this, &PatientsPage::onSearchTextChanged);
-    toolbarLayout->addWidget(m_searchInput, 1);
+    searchRow->addWidget(m_searchInput, 1);
 
     m_countLabel = new QLabel(toolbarCard);
     m_countLabel->setObjectName(QStringLiteral("cardDescription"));
-    toolbarLayout->addWidget(m_countLabel);
+    m_countLabel->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+    searchRow->addWidget(m_countLabel);
 
-    toolbarLayout->addSpacing(8);
+    toolbarOuter->addLayout(searchRow);
 
-    m_registerButton = new QPushButton(QStringLiteral("Register Patient"), toolbarCard);
+    FlowWidget* actionsFlow = new FlowWidget(toolbarCard, 10, 8);
+
+    m_registerButton = new QPushButton(QStringLiteral("Register Patient"), actionsFlow);
+    m_registerButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_registerButton->setCursor(Qt::PointingHandCursor);
     connect(m_registerButton, &QPushButton::clicked, this, &PatientsPage::onRegisterPatient);
-    toolbarLayout->addWidget(m_registerButton);
+    actionsFlow->flowLayout()->addWidget(m_registerButton);
 
-    m_editButton = new QPushButton(QStringLiteral("Edit"), toolbarCard);
+    m_editButton = new QPushButton(QStringLiteral("Edit"), actionsFlow);
     m_editButton->setProperty("variant", QStringLiteral("secondary"));
+    m_editButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_editButton->setCursor(Qt::PointingHandCursor);
     m_editButton->setEnabled(false);
     connect(m_editButton, &QPushButton::clicked, this, &PatientsPage::onEditPatient);
-    toolbarLayout->addWidget(m_editButton);
+    actionsFlow->flowLayout()->addWidget(m_editButton);
 
-    m_historyButton = new QPushButton(QStringLiteral("View History"), toolbarCard);
+    m_historyButton = new QPushButton(QStringLiteral("View History"), actionsFlow);
     m_historyButton->setProperty("variant", QStringLiteral("secondary"));
+    m_historyButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_historyButton->setCursor(Qt::PointingHandCursor);
     m_historyButton->setEnabled(false);
     connect(m_historyButton, &QPushButton::clicked, this, &PatientsPage::onViewHistory);
-    toolbarLayout->addWidget(m_historyButton);
+    actionsFlow->flowLayout()->addWidget(m_historyButton);
 
-    m_deleteButton = new QPushButton(QStringLiteral("Delete"), toolbarCard);
+    m_deleteButton = new QPushButton(QStringLiteral("Delete"), actionsFlow);
     m_deleteButton->setProperty("variant", QStringLiteral("destructive"));
+    m_deleteButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_deleteButton->setCursor(Qt::PointingHandCursor);
     m_deleteButton->setEnabled(false);
     connect(m_deleteButton, &QPushButton::clicked, this, &PatientsPage::onDeletePatient);
-    toolbarLayout->addWidget(m_deleteButton);
+    actionsFlow->flowLayout()->addWidget(m_deleteButton);
+
+    toolbarOuter->addWidget(actionsFlow);
 
     rootLayout->addWidget(toolbarCard);
 

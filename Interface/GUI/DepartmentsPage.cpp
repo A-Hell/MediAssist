@@ -1,4 +1,5 @@
 #include "DepartmentsPage.h"
+#include "FlowLayout.h"
 #include "SearchableComboBox.h"
 
 #include <algorithm>
@@ -52,6 +53,7 @@ public:
         QFormLayout* formLayout = new QFormLayout();
         formLayout->setSpacing(10);
         formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        formLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
         m_nameEdit = new QLineEdit(this);
         m_nameEdit->setPlaceholderText(QStringLiteral("e.g. Neurology"));
@@ -522,47 +524,60 @@ void DepartmentsPage::setupUi()
 
     QFrame* toolbarCard = new QFrame(this);
     toolbarCard->setObjectName(QStringLiteral("sectionCard"));
-    QHBoxLayout* toolbarLayout = new QHBoxLayout(toolbarCard);
-    toolbarLayout->setContentsMargins(20, 14, 20, 14);
-    toolbarLayout->setSpacing(10);
+    QVBoxLayout* toolbarOuter = new QVBoxLayout(toolbarCard);
+    toolbarOuter->setContentsMargins(20, 14, 20, 14);
+    toolbarOuter->setSpacing(10);
+
+    QHBoxLayout* searchRow = new QHBoxLayout();
+    searchRow->setSpacing(10);
 
     m_searchInput = new QLineEdit(toolbarCard);
     m_searchInput->setPlaceholderText(QStringLiteral("Search by Department ID, name, or location..."));
-    m_searchInput->setMinimumWidth(220);
+    m_searchInput->setMinimumWidth(260);
+    m_searchInput->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_searchInput, &QLineEdit::textChanged, this, &DepartmentsPage::onSearchChanged);
-    toolbarLayout->addWidget(m_searchInput, 1);
+    searchRow->addWidget(m_searchInput, 1);
 
     m_countLabel = new QLabel(toolbarCard);
     m_countLabel->setObjectName(QStringLiteral("cardDescription"));
-    toolbarLayout->addWidget(m_countLabel);
+    m_countLabel->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+    searchRow->addWidget(m_countLabel);
 
-    toolbarLayout->addSpacing(6);
+    toolbarOuter->addLayout(searchRow);
 
-    m_createButton = new QPushButton(QStringLiteral("Create Department"), toolbarCard);
+    FlowWidget* actionsFlow = new FlowWidget(toolbarCard, 10, 8);
+
+    m_createButton = new QPushButton(QStringLiteral("Create Department"), actionsFlow);
+    m_createButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_createButton->setCursor(Qt::PointingHandCursor);
     connect(m_createButton, &QPushButton::clicked, this, &DepartmentsPage::onCreateDepartment);
-    toolbarLayout->addWidget(m_createButton);
+    actionsFlow->flowLayout()->addWidget(m_createButton);
 
-    m_editButton = new QPushButton(QStringLiteral("Edit"), toolbarCard);
+    m_editButton = new QPushButton(QStringLiteral("Edit"), actionsFlow);
     m_editButton->setProperty("variant", QStringLiteral("secondary"));
+    m_editButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_editButton->setCursor(Qt::PointingHandCursor);
     m_editButton->setEnabled(false);
     connect(m_editButton, &QPushButton::clicked, this, &DepartmentsPage::onEditDepartment);
-    toolbarLayout->addWidget(m_editButton);
+    actionsFlow->flowLayout()->addWidget(m_editButton);
 
-    m_networkButton = new QPushButton(QStringLiteral("Staff && Network"), toolbarCard);
+    m_networkButton = new QPushButton(QStringLiteral("Staff && Network"), actionsFlow);
     m_networkButton->setProperty("variant", QStringLiteral("secondary"));
+    m_networkButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_networkButton->setCursor(Qt::PointingHandCursor);
     m_networkButton->setEnabled(false);
     connect(m_networkButton, &QPushButton::clicked, this, &DepartmentsPage::onManageNetwork);
-    toolbarLayout->addWidget(m_networkButton);
+    actionsFlow->flowLayout()->addWidget(m_networkButton);
 
-    m_removeButton = new QPushButton(QStringLiteral("Remove"), toolbarCard);
+    m_removeButton = new QPushButton(QStringLiteral("Remove"), actionsFlow);
     m_removeButton->setProperty("variant", QStringLiteral("destructive"));
+    m_removeButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_removeButton->setCursor(Qt::PointingHandCursor);
     m_removeButton->setEnabled(false);
     connect(m_removeButton, &QPushButton::clicked, this, &DepartmentsPage::onRemoveDepartment);
-    toolbarLayout->addWidget(m_removeButton);
+    actionsFlow->flowLayout()->addWidget(m_removeButton);
+
+    toolbarOuter->addWidget(actionsFlow);
 
     rootLayout->addWidget(toolbarCard);
 
